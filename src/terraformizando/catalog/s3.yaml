@@ -1,0 +1,18 @@
+service: s3
+resources:
+  - type: bucket
+    operation: ListBuckets
+    scope: global
+    items: Buckets[]
+    id: Name
+    arn_template: "arn:{partition}:s3:::{id}"
+    region_from: BucketRegion
+    terraform_type: aws_s3_bucket
+    tier: 4
+    notes: Listado uma vez (global) e atribuído à região de cada bucket.
+  - type: directory_bucket
+    operation: ListDirectoryBuckets
+    items: Buckets[]
+    id: Name
+    terraform_type: aws_s3_directory_bucket
+    tier: 4

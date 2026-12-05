@@ -1,0 +1,9 @@
+service: ecr
+resources:
+  - type: repository
+    operation: DescribeRepositories
+    items: repositories[]
+    id: repositoryName
+    arn: repositoryArn
+    terraform_type: aws_ecr_repository
+    tier: 6

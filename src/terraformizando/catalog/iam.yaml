@@ -1,0 +1,101 @@
+# IAM — global, Tier 3
+service: iam
+resources:
+  - type: role
+    operation: ListRoles
+    items: Roles[]
+    id: RoleName
+    arn: Arn
+    terraform_type: aws_iam_role
+    aws_managed_when: "starts_with(Path, '/aws-service-role/')"
+    aws_managed_terraform_type: aws_iam_service_linked_role
+    tier: 3
+  - type: role_policy_attachment
+    operation: ListAttachedRolePolicies
+    parent: {type: role, params: {RoleName: _parent.RoleName}}
+    items: AttachedPolicies[]
+    id: "join('/', [_parent.RoleName, PolicyArn])"
+    name: PolicyName
+    terraform_type: aws_iam_role_policy_attachment
+    tier: 3
+  - type: role_policy
+    operation: ListRolePolicies
+    parent: {type: role, params: {RoleName: _parent.RoleName}}
+    items: PolicyNames[]
+    id: "join(':', [_parent.RoleName, _value])"
+    name: _value
+    terraform_type: aws_iam_role_policy
+    tier: 3
+  - type: policy
+    operation: ListPolicies
+    params: {Scope: Local}
+    items: Policies[]
+    id: Arn
+    name: PolicyName
+    arn: Arn
+    terraform_type: aws_iam_policy
+    tier: 3
+  - type: user
+    operation: ListUsers
+    items: Users[]
+    id: UserName
+    arn: Arn
+    terraform_type: aws_iam_user
+    tier: 3
+  - type: user_policy_attachment
+    operation: ListAttachedUserPolicies
+    parent: {type: user, params: {UserName: _parent.UserName}}
+    items: AttachedPolicies[]
+    id: "join('/', [_parent.UserName, PolicyArn])"
+    name: PolicyName
+    terraform_type: aws_iam_user_policy_attachment
+    tier: 3
+  - type: group
+    operation: ListGroups
+    items: Groups[]
+    id: GroupName
+    arn: Arn
+    terraform_type: aws_iam_group
+    tier: 3
+  - type: group_policy_attachment
+    operation: ListAttachedGroupPolicies
+    parent: {type: group, params: {GroupName: _parent.GroupName}}
+    items: AttachedPolicies[]
+    id: "join('/', [_parent.GroupName, PolicyArn])"
+    name: PolicyName
+    terraform_type: aws_iam_group_policy_attachment
+    tier: 3
+  - type: instance_profile
+    operation: ListInstanceProfiles
+    items: InstanceProfiles[]
+    id: InstanceProfileName
+    arn: Arn
+    terraform_type: aws_iam_instance_profile
+    tier: 3
+  - type: openid_connect_provider
+    operation: ListOpenIDConnectProviders
+    items: OpenIDConnectProviderList[]
+    id: Arn
+    arn: Arn
+    terraform_type: aws_iam_openid_connect_provider
+    tier: 3
+  - type: saml_provider
+    operation: ListSAMLProviders
+    items: SAMLProviderList[]
+    id: Arn
+    arn: Arn
+    terraform_type: aws_iam_saml_provider
+    tier: 3
+  - type: server_certificate
+    operation: ListServerCertificates
+    items: ServerCertificateMetadataList[]
+    id: ServerCertificateName
+    arn: Arn
+    terraform_type: aws_iam_server_certificate
+    tier: 3
+  - type: account_password_policy
+    operation: GetAccountPasswordPolicy
+    items: "[PasswordPolicy]"
+    id: "'iam-account-password-policy'"
+    terraform_type: aws_iam_account_password_policy
+    tier: 3

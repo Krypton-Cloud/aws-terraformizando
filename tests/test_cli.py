@@ -1,0 +1,47 @@
+from typer.testing import CliRunner
+
+from terraformizando.cli import app as cli
+
+runner = CliRunner()
+
+
+def test_non_interactive_missing_params_exit_2_without_aws(monkeypatch):
+    called = []
+    monkeypatch.setattr(cli, "connect", lambda *a, **k: called.append(1))
+    result = runner.invoke(cli.app, ["discover", "--non-interactive", "--profile", "x"])
+    assert result.exit_code == 2
+    for flag in ("--regions", "--client-name", "--operator-name", "--output-dir"):
+        assert flag in result.output
+    assert "Nenhuma chamada à AWS foi feita" in result.output
+    assert not called
+
+
+def test_env_vars_satisfy_required_params(monkeypatch):
+    from terraformizando.auth import AuthError
+
+    def fake_connect(*_a, **_k):
+        raise AuthError("perfil inválido")
+
+    monkeypatch.setattr(cli, "connect", fake_connect)
+    env = {
+        "TFZ_PROFILE": "x",
+        "TFZ_REGIONS": "us-east-1",
+        "TFZ_CLIENT_NAME": "Cliente",
+        "TFZ_OPERATOR_NAME": "Operador",
+        "TFZ_OUTPUT_DIR": "/tmp/tfz-test",
+    }
+    result = runner.invoke(cli.app, ["discover", "--non-interactive"], env=env)
+    assert result.exit_code == 3  # passou da validação e falhou na autenticação
+
+
+def test_resolve_regions():
+    import pytest
+    import typer
+
+    from terraformizando.cli.params import resolve_regions
+
+    enabled = ["sa-east-1", "us-east-1", "us-west-2"]
+    assert resolve_regions("all", enabled) == enabled
+    assert resolve_regions("us-east-1, sa-east-1,us-east-1", enabled) == ["us-east-1", "sa-east-1"]
+    with pytest.raises(typer.Exit):
+        resolve_regions("eu-west-9", enabled)

@@ -1,0 +1,9 @@
+service: elb
+resources:
+  - type: classic_load_balancer
+    operation: DescribeLoadBalancers
+    items: LoadBalancerDescriptions[]
+    id: LoadBalancerName
+    arn_template: "arn:{partition}:elasticloadbalancing:{region}:{account}:loadbalancer/{id}"
+    terraform_type: aws_elb
+    tier: 2

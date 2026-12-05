@@ -1,0 +1,18 @@
+service: scheduler
+resources:
+  - type: schedule_group
+    operation: ListScheduleGroups
+    items: ScheduleGroups[]
+    id: Name
+    arn: Arn
+    terraform_type: aws_scheduler_schedule_group
+    aws_managed_when: "Name=='default'"
+    tier: 5
+  - type: schedule
+    operation: ListSchedules
+    items: Schedules[]
+    id: "join('/', [GroupName, Name])"
+    name: Name
+    arn: Arn
+    terraform_type: aws_scheduler_schedule
+    tier: 5

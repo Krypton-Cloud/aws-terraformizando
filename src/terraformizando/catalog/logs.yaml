@@ -1,0 +1,16 @@
+service: logs
+resources:
+  - type: log_group
+    operation: DescribeLogGroups
+    items: logGroups[]
+    id: logGroupName
+    arn: logGroupArn
+    terraform_type: aws_cloudwatch_log_group
+    tier: 8
+  - type: metric_filter
+    operation: DescribeMetricFilters
+    items: metricFilters[]
+    id: "join(':', [logGroupName, filterName])"
+    name: filterName
+    terraform_type: aws_cloudwatch_log_metric_filter
+    tier: 8

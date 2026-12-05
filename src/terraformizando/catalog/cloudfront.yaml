@@ -1,0 +1,56 @@
+# CloudFront — global, Tier 7
+service: cloudfront
+resources:
+  - type: distribution
+    operation: ListDistributions
+    items: DistributionList.Items[]
+    id: Id
+    name: DomainName
+    arn: ARN
+    terraform_type: aws_cloudfront_distribution
+    tier: 7
+  - type: origin_access_control
+    operation: ListOriginAccessControls
+    items: OriginAccessControlList.Items[]
+    id: Id
+    name: Name
+    terraform_type: aws_cloudfront_origin_access_control
+    tier: 7
+  - type: origin_access_identity
+    operation: ListCloudFrontOriginAccessIdentities
+    items: CloudFrontOriginAccessIdentityList.Items[]
+    id: Id
+    name: Comment
+    terraform_type: aws_cloudfront_origin_access_identity
+    tier: 7
+  - type: cache_policy
+    operation: ListCachePolicies
+    params: {Type: custom}
+    items: CachePolicyList.Items[].CachePolicy
+    id: Id
+    name: CachePolicyConfig.Name
+    terraform_type: aws_cloudfront_cache_policy
+    tier: 7
+  - type: origin_request_policy
+    operation: ListOriginRequestPolicies
+    params: {Type: custom}
+    items: OriginRequestPolicyList.Items[].OriginRequestPolicy
+    id: Id
+    name: OriginRequestPolicyConfig.Name
+    terraform_type: aws_cloudfront_origin_request_policy
+    tier: 7
+  - type: response_headers_policy
+    operation: ListResponseHeadersPolicies
+    params: {Type: custom}
+    items: ResponseHeadersPolicyList.Items[].ResponseHeadersPolicy
+    id: Id
+    name: ResponseHeadersPolicyConfig.Name
+    terraform_type: aws_cloudfront_response_headers_policy
+    tier: 7
+  - type: function
+    operation: ListFunctions
+    items: FunctionList.Items[]
+    id: Name
+    arn: FunctionMetadata.FunctionARN
+    terraform_type: aws_cloudfront_function
+    tier: 7

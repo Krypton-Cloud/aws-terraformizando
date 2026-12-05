@@ -1,0 +1,25 @@
+service: efs
+resources:
+  - type: file_system
+    operation: DescribeFileSystems
+    items: FileSystems[]
+    id: FileSystemId
+    name: Name
+    arn: FileSystemArn
+    terraform_type: aws_efs_file_system
+    tier: 4
+  - type: mount_target
+    operation: DescribeMountTargets
+    parent: {type: file_system, params: {FileSystemId: _parent.FileSystemId}}
+    items: MountTargets[]
+    id: MountTargetId
+    terraform_type: aws_efs_mount_target
+    tier: 4
+  - type: access_point
+    operation: DescribeAccessPoints
+    items: AccessPoints[]
+    id: AccessPointId
+    name: Name
+    arn: AccessPointArn
+    terraform_type: aws_efs_access_point
+    tier: 4

@@ -1,0 +1,18 @@
+service: stepfunctions
+resources:
+  - type: state_machine
+    operation: ListStateMachines
+    items: stateMachines[]
+    id: stateMachineArn
+    name: name
+    arn: stateMachineArn
+    terraform_type: aws_sfn_state_machine
+    tier: 5
+  - type: activity
+    operation: ListActivities
+    items: activities[]
+    id: activityArn
+    name: name
+    arn: activityArn
+    terraform_type: aws_sfn_activity
+    tier: 5

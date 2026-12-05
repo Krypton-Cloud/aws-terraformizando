@@ -1,0 +1,32 @@
+service: autoscaling
+resources:
+  - type: auto_scaling_group
+    operation: DescribeAutoScalingGroups
+    items: AutoScalingGroups[]
+    id: AutoScalingGroupName
+    arn: AutoScalingGroupARN
+    terraform_type: aws_autoscaling_group
+    tier: 2
+  - type: scaling_policy
+    operation: DescribePolicies
+    items: ScalingPolicies[]
+    id: "join('/', [AutoScalingGroupName, PolicyName])"
+    name: PolicyName
+    arn: PolicyARN
+    terraform_type: aws_autoscaling_policy
+    tier: 2
+  - type: scheduled_action
+    operation: DescribeScheduledActions
+    items: ScheduledUpdateGroupActions[]
+    id: "join('/', [AutoScalingGroupName, ScheduledActionName])"
+    name: ScheduledActionName
+    arn: ScheduledActionARN
+    terraform_type: aws_autoscaling_schedule
+    tier: 2
+  - type: launch_configuration
+    operation: DescribeLaunchConfigurations
+    items: LaunchConfigurations[]
+    id: LaunchConfigurationName
+    arn: LaunchConfigurationARN
+    terraform_type: aws_launch_configuration
+    tier: 2

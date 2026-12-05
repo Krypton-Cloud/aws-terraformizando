@@ -1,0 +1,38 @@
+service: elasticache
+resources:
+  - type: cache_cluster
+    operation: DescribeCacheClusters
+    items: CacheClusters[]
+    id: CacheClusterId
+    arn: ARN
+    terraform_type: aws_elasticache_cluster
+    tier: 4
+  - type: replication_group
+    operation: DescribeReplicationGroups
+    items: ReplicationGroups[]
+    id: ReplicationGroupId
+    arn: ARN
+    terraform_type: aws_elasticache_replication_group
+    tier: 4
+  - type: serverless_cache
+    operation: DescribeServerlessCaches
+    items: ServerlessCaches[]
+    id: ServerlessCacheName
+    arn: ARN
+    terraform_type: aws_elasticache_serverless_cache
+    tier: 4
+  - type: subnet_group
+    operation: DescribeCacheSubnetGroups
+    items: CacheSubnetGroups[]
+    id: CacheSubnetGroupName
+    arn: ARN
+    terraform_type: aws_elasticache_subnet_group
+    tier: 4
+  - type: parameter_group
+    operation: DescribeCacheParameterGroups
+    items: CacheParameterGroups[]
+    id: CacheParameterGroupName
+    arn: ARN
+    terraform_type: aws_elasticache_parameter_group
+    aws_managed_when: "starts_with(CacheParameterGroupName, 'default.')"
+    tier: 4

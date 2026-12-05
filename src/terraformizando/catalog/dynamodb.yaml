@@ -1,0 +1,9 @@
+service: dynamodb
+resources:
+  - type: table
+    operation: ListTables
+    items: TableNames[]
+    id: _value
+    arn_template: "arn:{partition}:dynamodb:{region}:{account}:table/{id}"
+    terraform_type: aws_dynamodb_table
+    tier: 4

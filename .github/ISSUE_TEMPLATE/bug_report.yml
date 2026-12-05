@@ -1,0 +1,39 @@
+name: Bug / Problema
+description: Algo não funcionou como esperado / Something didn't work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Nunca cole IDs de conta, ARNs reais, nomes de clientes ou o `discovery.json` completo.** Troque por valores de exemplo.
+        **Never paste real account IDs, ARNs, customer names or a full `discovery.json`.** Replace them with sample values.
+  - type: input
+    id: version
+    attributes:
+      label: Versão / Version
+      description: "`uv run tfz --version`"
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Comando / Command
+      placeholder: "tfz discover --regions us-east-1"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: O que aconteceu e o que você esperava / What happened and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Saída ou trecho do run.log (anonimizado) / Output or run.log excerpt (anonymized)
+      render: text
+  - type: input
+    id: env
+    attributes:
+      label: Ambiente / Environment
+      placeholder: "macOS 27, Python 3.12, Terraform 1.17.1, provider aws 6.72"

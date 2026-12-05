@@ -1,0 +1,111 @@
+# 03 - CLI
+
+Comando: `terraformizando` (atalho `tfz`).
+
+A ferramenta funciona em dois modos:
+
+- **Interativo** (padrão): pergunta tudo que faltar, passo a passo.
+- **Não interativo** (`--non-interactive`): **não pergunta nada**. Se algum parâmetro mínimo obrigatório faltar, a execução **para antes de chamar a AWS**, lista todos os parâmetros ausentes e sai com código `2`.
+
+## Comandos
+
+| Comando | O que faz | Toca a AWS? | Disponível |
+|---|---|---|---|
+| `tfz run` | Pipeline completo: conexão → escopo → descoberta → relatório → seleção → confirmação → conversão → README/diagrama | Leitura | Fase 2 |
+| `tfz connect` | Só valida perfil, SSO e identidade; mostra conta, alias e regiões habilitadas | Leitura | ✅ Fase 1 |
+| `tfz discover` | Conexão + escopo + descoberta + relatório de cobertura. Grava `discovery.json` e `coverage-report.md` | Leitura | ✅ Fase 1 |
+| `tfz generate` | Gera e valida o código a partir de um `discovery.json` + `selection.json` já existentes | Leitura* | Fase 2 |
+| `tfz validate` | Reexecuta só a validação (fmt, validate, tflint, plan) num diretório de saída existente | Leitura* | Fase 2 |
+| `tfz report` | Reexibe o relatório de cobertura de uma execução anterior | Não | ✅ Fase 1 |
+| `tfz doctor` | Verifica pré-requisitos locais (Python, Terraform, tflint, Graphviz, AWS CLI, versões) | Não | ✅ Fase 1 |
+
+\* Lê a AWS por meio do `terraform plan` (A-13/A-14), usando o mesmo perfil. Nunca `apply`.
+
+## Fluxo interativo (`tfz run`)
+
+1. **Perfil** — lista os perfis do `~/.aws/config`; recusa perfis com `role_arn`. Se for SSO e o token estiver expirado, pede `aws sso login --profile <perfil>` e aguarda.
+2. **Identidade** — mostra conta, alias e ARN; pede confirmação de que é a conta certa.
+3. **Cliente e operador** — nome do cliente (proprietário da conta) e nome do operador.
+4. **Regiões** — lista de regiões habilitadas com seleção múltipla (inclui "todas").
+5. **Descoberta** — barra de progresso por região/serviço; globais primeiro.
+6. **Relatório de cobertura** — tabela com ✅ ⚠️ ❌ 🔒 ❓ e totais.
+7. **Seleção** — todos os convertíveis, filtros (região, serviço, tipo, tag, VPC) ou item a item.
+8. **Confirmação final** — lista completa do que será convertido; exige confirmação explícita.
+9. **Geração** — `imports.tf` → `terraform plan -generate-config-out` → pós-processamento → tfvars por região.
+10. **Validação** — fmt, validate, tflint e plan por contexto; tabela com o resultado e divergências.
+11. **Documentação** — README (PT-BR) e diagramas (Mermaid + PNG/SVG).
+12. **Resumo** — caminho da saída, resultado da validação e próximos passos.
+
+## Flags
+
+### Parâmetros mínimos obrigatórios no modo não interativo
+
+| Comando | Obrigatórios |
+|---|---|
+| `tfz connect` | `--profile` |
+| `tfz discover` | `--profile`, `--regions`, `--client-name`, `--operator-name`, `--output-dir` |
+| `tfz run` (Fase 2) | todos da tabela abaixo |
+
+Cada flag também pode vir da variável de ambiente indicada.
+
+| Flag | Variável de ambiente | Descrição | Exemplo |
+|---|---|---|---|
+| `--profile` | `TFZ_PROFILE` | Perfil do `~/.aws/config` | `cliente-prod` |
+| `--regions` | `TFZ_REGIONS` | Regiões separadas por vírgula, ou `all` | `us-east-1,sa-east-1` |
+| `--client-name` | `TFZ_CLIENT_NAME` | Nome do cliente (proprietário da conta) | `"Empresa X Ltda"` |
+| `--operator-name` | `TFZ_OPERATOR_NAME` | Nome do operador | `"Paulo Frugis"` |
+| `--selection` | `TFZ_SELECTION` | `all` (todos os convertíveis) ou caminho de um `selection.json` | `all` |
+| `--output-dir` | `TFZ_OUTPUT_DIR` | Diretório de saída | `./output` |
+| `--yes` | — | Confirma a lista final sem perguntar (substitui a etapa 8) | — |
+
+### Opcionais
+
+| Flag | Padrão | Descrição |
+|---|---|---|
+| `--non-interactive` | desligado | Ativa o modo não interativo |
+| `--expected-account-id` | — | Aborta se a conta do perfil for diferente (proteção contra perfil errado). **Recomendado** em automação |
+| `--include-services` / `--exclude-services` | todos | Filtra serviços (ex.: `ec2,s3`) |
+| `--include-tags` | — | Filtra por tag (`Env=prod`) |
+| `--max-workers` | `8` | Paralelismo de chamadas dentro de uma região |
+| `--log-level` | `info` | `debug`, `info`, `warning`, `error` |
+| `--no-diagram` | desligado | **Não permitido**: README e diagrama são obrigatórios. Flag não existe de propósito |
+
+### Exemplo não interativo
+
+```bash
+tfz run --non-interactive \
+  --profile cliente-prod \
+  --expected-account-id 123456789012 \
+  --regions us-east-1,sa-east-1 \
+  --client-name "Empresa X Ltda" \
+  --operator-name "Paulo Frugis" \
+  --selection all \
+  --output-dir ./output \
+  --yes
+```
+
+### Exemplo de parâmetro faltando
+
+```
+$ tfz run --non-interactive --profile cliente-prod
+Erro: parâmetros obrigatórios ausentes no modo não interativo:
+  --regions        (ou TFZ_REGIONS)
+  --client-name    (ou TFZ_CLIENT_NAME)
+  --operator-name  (ou TFZ_OPERATOR_NAME)
+  --selection      (ou TFZ_SELECTION)
+  --output-dir     (ou TFZ_OUTPUT_DIR)
+  --yes
+Nenhuma chamada à AWS foi feita.
+```
+
+## Códigos de saída
+
+| Código | Significado |
+|---|---|
+| `0` | Sucesso |
+| `1` | Erro inesperado |
+| `2` | Parâmetros obrigatórios ausentes ou inválidos |
+| `3` | Falha de autenticação (perfil inexistente, SSO expirado, perfil com assume role) |
+| `4` | Conta diferente de `--expected-account-id` |
+| `5` | Operador cancelou na confirmação |
+| `6` | Geração concluída, mas a validação falhou (plan com alterações, erro de validate ou tflint). Ver `inventory/validation-report.md` |

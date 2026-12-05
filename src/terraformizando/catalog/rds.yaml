@@ -1,0 +1,59 @@
+service: rds
+resources:
+  - type: db_instance
+    operation: DescribeDBInstances
+    items: DBInstances[]
+    id: DBInstanceIdentifier
+    arn: DBInstanceArn
+    tags: TagList
+    terraform_type: aws_db_instance
+    tier: 4
+  - type: db_cluster
+    operation: DescribeDBClusters
+    items: DBClusters[]
+    id: DBClusterIdentifier
+    arn: DBClusterArn
+    tags: TagList
+    terraform_type: aws_rds_cluster
+    tier: 4
+    notes: Inclui clusters Neptune e DocumentDB (mesma API); separados por Engine na conversão.
+  - type: db_subnet_group
+    operation: DescribeDBSubnetGroups
+    items: DBSubnetGroups[]
+    id: DBSubnetGroupName
+    arn: DBSubnetGroupArn
+    terraform_type: aws_db_subnet_group
+    tier: 4
+  - type: db_parameter_group
+    operation: DescribeDBParameterGroups
+    items: DBParameterGroups[]
+    id: DBParameterGroupName
+    arn: DBParameterGroupArn
+    terraform_type: aws_db_parameter_group
+    aws_managed_when: "starts_with(DBParameterGroupName, 'default.')"
+    tier: 4
+  - type: db_cluster_parameter_group
+    operation: DescribeDBClusterParameterGroups
+    items: DBClusterParameterGroups[]
+    id: DBClusterParameterGroupName
+    arn: DBClusterParameterGroupArn
+    terraform_type: aws_rds_cluster_parameter_group
+    aws_managed_when: "starts_with(DBClusterParameterGroupName, 'default.')"
+    tier: 4
+  - type: db_option_group
+    operation: DescribeOptionGroups
+    items: OptionGroupsList[]
+    id: OptionGroupName
+    arn: OptionGroupArn
+    terraform_type: aws_db_option_group
+    aws_managed_when: "starts_with(OptionGroupName, 'default:')"
+    tier: 4
+  - type: db_snapshot
+    operation: DescribeDBSnapshots
+    params: {SnapshotType: manual}
+    items: DBSnapshots[]
+    id: DBSnapshotIdentifier
+    arn: DBSnapshotArn
+    tags: TagList
+    terraform_type: aws_db_snapshot
+    tier: 4

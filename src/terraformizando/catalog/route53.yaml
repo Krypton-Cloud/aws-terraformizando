@@ -1,0 +1,25 @@
+# Route 53 — global, Tier 7
+service: route53
+resources:
+  - type: hosted_zone
+    operation: ListHostedZones
+    items: HostedZones[]
+    id: Id
+    name: Name
+    terraform_type: aws_route53_zone
+    tier: 7
+  - type: record
+    operation: ListResourceRecordSets
+    parent: {type: hosted_zone, params: {HostedZoneId: _parent.Id}}
+    items: ResourceRecordSets[]
+    id: "join('_', [_parent.Id, Name, Type])"
+    name: Name
+    terraform_type: aws_route53_record
+    aws_managed_when: "Type=='SOA'"
+    tier: 7
+  - type: health_check
+    operation: ListHealthChecks
+    items: HealthChecks[]
+    id: Id
+    terraform_type: aws_route53_health_check
+    tier: 7

@@ -1,0 +1,49 @@
+# 04 - Roadmap
+
+A **descoberta** cobre tudo que for listável desde a Fase 1. Os **tiers** definem em que ordem os **conversores** (descoberto → Terraform) são construídos. Recurso sem conversor aparece como ❌ **Não convertível** no relatório até seu tier ser entregue.
+
+## Fases
+
+| Fase | Entrega | Critério de pronto |
+|---|---|---|
+| **0 - Especificação** | Esta documentação | ✅ Concluída em 2026-11-09 (decisões A-01 a A-16) |
+| **1 - Fundação** ✅ | `tfz doctor`, `connect`, autenticação (perfil + SSO), escolha de regiões, motor de descoberta genérico, lista de bloqueio, deduplicação, relatório de cobertura, `discovery.json` | `tfz discover` lista a conta inteira sem nenhuma chamada fora da lista permitida |
+| **2 - Seleção e geração base** | Seleção, confirmação final, `selection.json`, estrutura de saída, `imports.tf`, pipeline `generate-config-out` + pós-processamento, tfvars por região, validação completa com plan, README PT-BR, diagramas Mermaid + PNG/SVG | Execução ponta a ponta com o Tier 1 terminando em plan sem alterações |
+| **3+ - Tiers de conversores** | Um tier por entrega (tabela abaixo) | Cada tipo do tier com teste de conversão e validação com plan sem alterações (A-14) |
+
+## Tiers de conversores
+
+### Tier 1 — Rede
+VPC (incl. `aws_default_vpc`), subnets (incl. default), route tables e associações, internet gateway, egress-only IGW, NAT gateway, Elastic IP, security groups e regras, network ACLs, VPC endpoints, VPC peering, DHCP options, prefix lists, flow logs.
+
+### Tier 2 — Computação
+EC2 instances, EBS volumes e attachments, key pairs, launch templates, Auto Scaling groups e políticas, placement groups, ELB (ALB/NLB/GWLB/Classic), target groups e listeners/regras.
+
+### Tier 3 — Identidade e segurança
+IAM: roles, policies gerenciadas pelo cliente, attachments, users, groups, instance profiles, service-linked roles, OIDC/SAML providers. KMS (chaves do cliente e aliases; chaves AWS como `data`), ACM, Secrets Manager e SSM Parameter Store (**somente metadados**, valores como variável `sensitive`), WAFv2.
+
+### Tier 4 — Dados e armazenamento
+S3 (bucket e sub-recursos: versionamento, criptografia, policy, lifecycle, CORS, public access block, logging, replicação), RDS/Aurora (instâncias, clusters, subnet groups, parameter groups), DynamoDB, ElastiCache, EFS, Backup.
+
+### Tier 5 — Serverless e integração
+Lambda (funções, layers, permissões, event source mappings, aliases), API Gateway (REST e HTTP), SQS, SNS, EventBridge (barramentos, regras, targets, scheduler), Step Functions.
+
+### Tier 6 — Containers
+ECR, ECS (clusters, serviços, task definitions, capacity providers), EKS (cluster, node groups, add-ons, access entries).
+
+### Tier 7 — DNS e borda
+Route 53 (zonas, registros, health checks, resolver), CloudFront (distribuições, OAC, cache/response policies, functions).
+
+### Tier 8 — Observabilidade e governança
+CloudWatch (log groups, alarmes, dashboards), CloudTrail, SSM (documentos, associações), Budgets — **bloqueado** até confirmar se a API cobra por chamada.
+
+### Tiers seguintes
+Definidos a partir do relatório de cobertura de clientes reais: os tipos que mais aparecem como ❌ sobem de prioridade.
+
+## Futuro
+
+| Item | Descrição | Observação |
+|---|---|---|
+| **Importação de CloudFormation** | Ler o template do cliente e convertê-lo em Terraform | Se a stack já existir, CloudFormation e Terraform passariam a disputar os mesmos recursos (drift). Antes de implementar, definir o processo de migração (ex.: `DeletionPolicy: Retain` + remoção da stack). Inclui nested stacks, StackSets e templates gerados por CDK/SAM |
+| Multi-conta | Várias contas por execução / AWS Organizations | Exigiria assume role, hoje fora de escopo |
+| Detecção de importação parcial | Reexecutar numa conta já parcialmente gerenciada sem duplicar | Depende de D-06 |

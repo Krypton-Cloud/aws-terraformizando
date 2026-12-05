@@ -1,0 +1,33 @@
+service: ecs
+resources:
+  - type: cluster
+    operation: ListClusters
+    items: clusterArns[]
+    id: _value
+    arn: _value
+    terraform_type: aws_ecs_cluster
+    tier: 6
+  - type: service
+    operation: ListServices
+    parent: {type: cluster, params: {cluster: _parent._value}}
+    items: serviceArns[]
+    id: _value
+    arn: _value
+    terraform_type: aws_ecs_service
+    tier: 6
+  - type: task_definition
+    operation: ListTaskDefinitions
+    params: {status: ACTIVE}
+    items: taskDefinitionArns[]
+    id: _value
+    arn: _value
+    terraform_type: aws_ecs_task_definition
+    tier: 6
+  - type: capacity_provider
+    operation: DescribeCapacityProviders
+    items: capacityProviders[]
+    id: name
+    arn: capacityProviderArn
+    terraform_type: aws_ecs_capacity_provider
+    aws_managed_when: "name=='FARGATE' || name=='FARGATE_SPOT'"
+    tier: 6

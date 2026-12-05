@@ -1,0 +1,10 @@
+service: cloudtrail
+resources:
+  - type: trail
+    operation: DescribeTrails
+    params: {includeShadowTrails: false}
+    items: trailList[]
+    id: Name
+    arn: TrailARN
+    terraform_type: aws_cloudtrail
+    tier: 8

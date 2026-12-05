@@ -1,0 +1,41 @@
+service: eks
+resources:
+  - type: cluster
+    operation: ListClusters
+    items: clusters[]
+    id: _value
+    arn_template: "arn:{partition}:eks:{region}:{account}:cluster/{id}"
+    terraform_type: aws_eks_cluster
+    tier: 6
+  - type: node_group
+    operation: ListNodegroups
+    parent: {type: cluster, params: {clusterName: _parent._value}}
+    items: nodegroups[]
+    id: "join(':', [_parent._value, _value])"
+    name: _value
+    terraform_type: aws_eks_node_group
+    tier: 6
+  - type: addon
+    operation: ListAddons
+    parent: {type: cluster, params: {clusterName: _parent._value}}
+    items: addons[]
+    id: "join(':', [_parent._value, _value])"
+    name: _value
+    terraform_type: aws_eks_addon
+    tier: 6
+  - type: fargate_profile
+    operation: ListFargateProfiles
+    parent: {type: cluster, params: {clusterName: _parent._value}}
+    items: fargateProfileNames[]
+    id: "join(':', [_parent._value, _value])"
+    name: _value
+    terraform_type: aws_eks_fargate_profile
+    tier: 6
+  - type: access_entry
+    operation: ListAccessEntries
+    parent: {type: cluster, params: {clusterName: _parent._value}}
+    items: accessEntries[]
+    id: "join(':', [_parent._value, _value])"
+    name: _value
+    terraform_type: aws_eks_access_entry
+    tier: 6

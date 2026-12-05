@@ -1,0 +1,41 @@
+# Somente metadados de parâmetros (DescribeParameters). Valores nunca são lidos.
+service: ssm
+resources:
+  - type: parameter
+    operation: DescribeParameters
+    items: Parameters[]
+    id: Name
+    arn: ARN
+    terraform_type: aws_ssm_parameter
+    tier: 3
+  - type: document
+    operation: ListDocuments
+    params: {Filters: [{Key: Owner, Values: [Self]}]}
+    items: DocumentIdentifiers[]
+    id: Name
+    arn_template: "arn:{partition}:ssm:{region}:{account}:document/{id}"
+    terraform_type: aws_ssm_document
+    tier: 8
+  - type: association
+    operation: ListAssociations
+    items: Associations[]
+    id: AssociationId
+    name: AssociationName
+    terraform_type: aws_ssm_association
+    tier: 8
+  - type: maintenance_window
+    operation: DescribeMaintenanceWindows
+    items: WindowIdentities[]
+    id: WindowId
+    name: Name
+    arn_template: "arn:{partition}:ssm:{region}:{account}:maintenancewindow/{id}"
+    terraform_type: aws_ssm_maintenance_window
+    tier: 8
+  - type: patch_baseline
+    operation: DescribePatchBaselines
+    items: BaselineIdentities[]
+    id: BaselineId
+    name: BaselineName
+    terraform_type: aws_ssm_patch_baseline
+    aws_managed_when: "starts_with(BaselineId, 'arn:')"
+    tier: 8

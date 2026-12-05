@@ -1,0 +1,19 @@
+service: route53resolver
+resources:
+  - type: resolver_endpoint
+    operation: ListResolverEndpoints
+    items: ResolverEndpoints[]
+    id: Id
+    name: Name
+    arn: Arn
+    terraform_type: aws_route53_resolver_endpoint
+    tier: 7
+  - type: resolver_rule
+    operation: ListResolverRules
+    items: ResolverRules[]
+    id: Id
+    name: Name
+    arn: Arn
+    terraform_type: aws_route53_resolver_rule
+    aws_managed_when: "OwnerId=='Route 53 Resolver'"
+    tier: 7

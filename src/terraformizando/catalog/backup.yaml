@@ -1,0 +1,26 @@
+service: backup
+resources:
+  - type: vault
+    operation: ListBackupVaults
+    items: BackupVaultList[]
+    id: BackupVaultName
+    arn: BackupVaultArn
+    terraform_type: aws_backup_vault
+    aws_managed_when: "starts_with(BackupVaultName, 'aws/')"
+    tier: 4
+  - type: plan
+    operation: ListBackupPlans
+    items: BackupPlansList[]
+    id: BackupPlanId
+    name: BackupPlanName
+    arn: BackupPlanArn
+    terraform_type: aws_backup_plan
+    tier: 4
+  - type: selection
+    operation: ListBackupSelections
+    parent: {type: plan, params: {BackupPlanId: _parent.BackupPlanId}}
+    items: BackupSelectionsList[]
+    id: "join('|', [_parent.BackupPlanId, SelectionId])"
+    name: SelectionName
+    terraform_type: aws_backup_selection
+    tier: 4

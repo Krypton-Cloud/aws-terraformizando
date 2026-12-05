@@ -1,0 +1,59 @@
+service: wafv2
+resources:
+  - type: web_acl_regional
+    operation: ListWebACLs
+    params: {Scope: REGIONAL}
+    items: WebACLs[]
+    id: "join('/', [Id, Name, 'REGIONAL'])"
+    name: Name
+    arn: ARN
+    terraform_type: aws_wafv2_web_acl
+    tier: 3
+  - type: web_acl_cloudfront
+    operation: ListWebACLs
+    params: {Scope: CLOUDFRONT}
+    scope: global
+    items: WebACLs[]
+    id: "join('/', [Id, Name, 'CLOUDFRONT'])"
+    name: Name
+    arn: ARN
+    terraform_type: aws_wafv2_web_acl
+    tier: 3
+  - type: ip_set_regional
+    operation: ListIPSets
+    params: {Scope: REGIONAL}
+    items: IPSets[]
+    id: "join('/', [Id, Name, 'REGIONAL'])"
+    name: Name
+    arn: ARN
+    terraform_type: aws_wafv2_ip_set
+    tier: 3
+  - type: ip_set_cloudfront
+    operation: ListIPSets
+    params: {Scope: CLOUDFRONT}
+    scope: global
+    items: IPSets[]
+    id: "join('/', [Id, Name, 'CLOUDFRONT'])"
+    name: Name
+    arn: ARN
+    terraform_type: aws_wafv2_ip_set
+    tier: 3
+  - type: rule_group_regional
+    operation: ListRuleGroups
+    params: {Scope: REGIONAL}
+    items: RuleGroups[]
+    id: "join('/', [Id, Name, 'REGIONAL'])"
+    name: Name
+    arn: ARN
+    terraform_type: aws_wafv2_rule_group
+    tier: 3
+  - type: rule_group_cloudfront
+    operation: ListRuleGroups
+    params: {Scope: CLOUDFRONT}
+    scope: global
+    items: RuleGroups[]
+    id: "join('/', [Id, Name, 'CLOUDFRONT'])"
+    name: Name
+    arn: ARN
+    terraform_type: aws_wafv2_rule_group
+    tier: 3

@@ -1,0 +1,47 @@
+service: events
+resources:
+  - type: event_bus
+    operation: ListEventBuses
+    items: EventBuses[]
+    id: Name
+    arn: Arn
+    terraform_type: aws_cloudwatch_event_bus
+    aws_managed_when: "Name=='default'"
+    tier: 5
+  - type: rule
+    operation: ListRules
+    parent: {type: event_bus, params: {EventBusName: _parent.Name}}
+    items: Rules[]
+    id: "join('/', [_parent.Name, Name])"
+    name: Name
+    arn: Arn
+    terraform_type: aws_cloudwatch_event_rule
+    tier: 5
+  - type: target
+    operation: ListTargetsByRule
+    parent: {type: rule, params: {Rule: _parent.Name, EventBusName: _parent.EventBusName}}
+    items: Targets[]
+    id: "join('/', [_parent.EventBusName, _parent.Name, Id])"
+    name: Id
+    terraform_type: aws_cloudwatch_event_target
+    tier: 5
+  - type: connection
+    operation: ListConnections
+    items: Connections[]
+    id: Name
+    arn: ConnectionArn
+    terraform_type: aws_cloudwatch_event_connection
+    tier: 5
+  - type: api_destination
+    operation: ListApiDestinations
+    items: ApiDestinations[]
+    id: Name
+    arn: ApiDestinationArn
+    terraform_type: aws_cloudwatch_event_api_destination
+    tier: 5
+  - type: archive
+    operation: ListArchives
+    items: Archives[]
+    id: ArchiveName
+    terraform_type: aws_cloudwatch_event_archive
+    tier: 5

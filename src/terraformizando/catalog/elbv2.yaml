@@ -1,0 +1,34 @@
+service: elbv2
+resources:
+  - type: load_balancer
+    operation: DescribeLoadBalancers
+    items: LoadBalancers[]
+    id: LoadBalancerArn
+    name: LoadBalancerName
+    arn: LoadBalancerArn
+    terraform_type: aws_lb
+    tier: 2
+  - type: target_group
+    operation: DescribeTargetGroups
+    items: TargetGroups[]
+    id: TargetGroupArn
+    name: TargetGroupName
+    arn: TargetGroupArn
+    terraform_type: aws_lb_target_group
+    tier: 2
+  - type: listener
+    operation: DescribeListeners
+    parent: {type: load_balancer, params: {LoadBalancerArn: _parent.LoadBalancerArn}}
+    items: Listeners[]
+    id: ListenerArn
+    arn: ListenerArn
+    terraform_type: aws_lb_listener
+    tier: 2
+  - type: listener_rule
+    operation: DescribeRules
+    parent: {type: listener, params: {ListenerArn: _parent.ListenerArn}}
+    items: "Rules[?!IsDefault]"
+    id: RuleArn
+    arn: RuleArn
+    terraform_type: aws_lb_listener_rule
+    tier: 2

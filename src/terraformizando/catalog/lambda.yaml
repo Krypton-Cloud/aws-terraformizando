@@ -1,0 +1,42 @@
+service: lambda
+resources:
+  - type: function
+    operation: ListFunctions
+    items: Functions[]
+    id: FunctionName
+    arn: FunctionArn
+    terraform_type: aws_lambda_function
+    tier: 5
+    notes: Variáveis de ambiente têm os valores removidos antes de gravar em disco.
+  - type: alias
+    operation: ListAliases
+    parent: {type: function, params: {FunctionName: _parent.FunctionName}}
+    items: Aliases[]
+    id: AliasArn
+    name: Name
+    arn: AliasArn
+    terraform_type: aws_lambda_alias
+    tier: 5
+  - type: function_url
+    operation: ListFunctionUrlConfigs
+    parent: {type: function, params: {FunctionName: _parent.FunctionName}}
+    items: FunctionUrlConfigs[]
+    id: FunctionArn
+    name: FunctionUrl
+    terraform_type: aws_lambda_function_url
+    tier: 5
+  - type: layer
+    operation: ListLayers
+    items: Layers[]
+    id: LatestMatchingVersion.LayerVersionArn
+    name: LayerName
+    arn: LatestMatchingVersion.LayerVersionArn
+    terraform_type: aws_lambda_layer_version
+    tier: 5
+  - type: event_source_mapping
+    operation: ListEventSourceMappings
+    items: EventSourceMappings[]
+    id: UUID
+    arn: EventSourceMappingArn
+    terraform_type: aws_lambda_event_source_mapping
+    tier: 5

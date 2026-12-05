@@ -1,0 +1,31 @@
+service: apigatewayv2
+resources:
+  - type: api
+    operation: GetApis
+    items: Items[]
+    id: ApiId
+    name: Name
+    arn_template: "arn:{partition}:apigateway:{region}::/apis/{id}"
+    terraform_type: aws_apigatewayv2_api
+    tier: 5
+  - type: stage
+    operation: GetStages
+    parent: {type: api, params: {ApiId: _parent.ApiId}}
+    items: Items[]
+    id: "join('/', [_parent.ApiId, StageName])"
+    name: StageName
+    terraform_type: aws_apigatewayv2_stage
+    tier: 5
+  - type: domain_name
+    operation: GetDomainNames
+    items: Items[]
+    id: DomainName
+    terraform_type: aws_apigatewayv2_domain_name
+    tier: 5
+  - type: vpc_link
+    operation: GetVpcLinks
+    items: Items[]
+    id: VpcLinkId
+    name: Name
+    terraform_type: aws_apigatewayv2_vpc_link
+    tier: 5

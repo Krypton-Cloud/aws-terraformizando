@@ -1,0 +1,23 @@
+service: sns
+resources:
+  - type: topic
+    operation: ListTopics
+    items: Topics[]
+    id: TopicArn
+    arn: TopicArn
+    terraform_type: aws_sns_topic
+    tier: 5
+  - type: subscription
+    operation: ListSubscriptions
+    items: "Subscriptions[?SubscriptionArn!='PendingConfirmation']"
+    id: SubscriptionArn
+    arn: SubscriptionArn
+    terraform_type: aws_sns_topic_subscription
+    tier: 5
+  - type: platform_application
+    operation: ListPlatformApplications
+    items: PlatformApplications[]
+    id: PlatformApplicationArn
+    arn: PlatformApplicationArn
+    terraform_type: aws_sns_platform_application
+    tier: 5

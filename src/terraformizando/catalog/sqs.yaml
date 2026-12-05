@@ -1,0 +1,8 @@
+service: sqs
+resources:
+  - type: queue
+    operation: ListQueues
+    items: QueueUrls[]
+    id: _value
+    terraform_type: aws_sqs_queue
+    tier: 5

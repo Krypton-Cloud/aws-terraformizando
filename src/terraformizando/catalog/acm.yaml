@@ -1,0 +1,10 @@
+service: acm
+resources:
+  - type: certificate
+    operation: ListCertificates
+    items: CertificateSummaryList[]
+    id: CertificateArn
+    name: DomainName
+    arn: CertificateArn
+    terraform_type: aws_acm_certificate
+    tier: 3

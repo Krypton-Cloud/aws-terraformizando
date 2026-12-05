@@ -1,0 +1,25 @@
+service: cloudwatch
+resources:
+  - type: metric_alarm
+    operation: DescribeAlarms
+    params: {AlarmTypes: [MetricAlarm, CompositeAlarm]}
+    items: MetricAlarms[]
+    id: AlarmName
+    arn: AlarmArn
+    terraform_type: aws_cloudwatch_metric_alarm
+    tier: 8
+  - type: composite_alarm
+    operation: DescribeAlarms
+    params: {AlarmTypes: [MetricAlarm, CompositeAlarm]}
+    items: CompositeAlarms[]
+    id: AlarmName
+    arn: AlarmArn
+    terraform_type: aws_cloudwatch_composite_alarm
+    tier: 8
+  - type: dashboard
+    operation: ListDashboards
+    items: DashboardEntries[]
+    id: DashboardName
+    arn: DashboardArn
+    terraform_type: aws_cloudwatch_dashboard
+    tier: 8

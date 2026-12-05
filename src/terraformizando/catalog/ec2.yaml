@@ -1,0 +1,222 @@
+# EC2 / VPC — Tier 1 (rede) e Tier 2 (computação)
+service: ec2
+resources:
+  # ---------- Tier 1: rede ----------
+  - type: vpc
+    operation: DescribeVpcs
+    items: Vpcs[]
+    id: VpcId
+    arn_template: "arn:{partition}:ec2:{region}:{account}:vpc/{id}"
+    terraform_type: aws_vpc
+    aws_managed_when: IsDefault
+    aws_managed_terraform_type: aws_default_vpc
+    tier: 1
+  - type: subnet
+    operation: DescribeSubnets
+    items: Subnets[]
+    id: SubnetId
+    arn: SubnetArn
+    terraform_type: aws_subnet
+    aws_managed_when: DefaultForAz
+    aws_managed_terraform_type: aws_default_subnet
+    tier: 1
+  - type: route_table
+    operation: DescribeRouteTables
+    items: RouteTables[]
+    id: RouteTableId
+    arn_template: "arn:{partition}:ec2:{region}:{account}:route-table/{id}"
+    terraform_type: aws_route_table
+    aws_managed_when: "length(Associations[?Main]) > `0`"
+    aws_managed_terraform_type: aws_default_route_table
+    tier: 1
+  - type: internet_gateway
+    operation: DescribeInternetGateways
+    items: InternetGateways[]
+    id: InternetGatewayId
+    arn_template: "arn:{partition}:ec2:{region}:{account}:internet-gateway/{id}"
+    terraform_type: aws_internet_gateway
+    tier: 1
+  - type: egress_only_internet_gateway
+    operation: DescribeEgressOnlyInternetGateways
+    items: EgressOnlyInternetGateways[]
+    id: EgressOnlyInternetGatewayId
+    arn_template: "arn:{partition}:ec2:{region}:{account}:egress-only-internet-gateway/{id}"
+    terraform_type: aws_egress_only_internet_gateway
+    tier: 1
+  - type: nat_gateway
+    operation: DescribeNatGateways
+    items: "NatGateways[?State!='deleted']"
+    id: NatGatewayId
+    arn_template: "arn:{partition}:ec2:{region}:{account}:natgateway/{id}"
+    terraform_type: aws_nat_gateway
+    tier: 1
+  - type: eip
+    operation: DescribeAddresses
+    items: Addresses[]
+    id: AllocationId
+    name: PublicIp
+    arn_template: "arn:{partition}:ec2:{region}:{account}:elastic-ip/{id}"
+    terraform_type: aws_eip
+    tier: 1
+  - type: security_group
+    operation: DescribeSecurityGroups
+    items: SecurityGroups[]
+    id: GroupId
+    name: GroupName
+    arn_template: "arn:{partition}:ec2:{region}:{account}:security-group/{id}"
+    terraform_type: aws_security_group
+    aws_managed_when: "GroupName=='default'"
+    aws_managed_terraform_type: aws_default_security_group
+    tier: 1
+  - type: network_acl
+    operation: DescribeNetworkAcls
+    items: NetworkAcls[]
+    id: NetworkAclId
+    arn_template: "arn:{partition}:ec2:{region}:{account}:network-acl/{id}"
+    terraform_type: aws_network_acl
+    aws_managed_when: IsDefault
+    aws_managed_terraform_type: aws_default_network_acl
+    tier: 1
+  - type: vpc_endpoint
+    operation: DescribeVpcEndpoints
+    items: VpcEndpoints[]
+    id: VpcEndpointId
+    arn_template: "arn:{partition}:ec2:{region}:{account}:vpc-endpoint/{id}"
+    terraform_type: aws_vpc_endpoint
+    tier: 1
+  - type: vpc_peering_connection
+    operation: DescribeVpcPeeringConnections
+    items: "VpcPeeringConnections[?Status.Code=='active']"
+    id: VpcPeeringConnectionId
+    arn_template: "arn:{partition}:ec2:{region}:{account}:vpc-peering-connection/{id}"
+    terraform_type: aws_vpc_peering_connection
+    tier: 1
+  - type: dhcp_options
+    operation: DescribeDhcpOptions
+    items: DhcpOptions[]
+    id: DhcpOptionsId
+    arn_template: "arn:{partition}:ec2:{region}:{account}:dhcp-options/{id}"
+    terraform_type: aws_vpc_dhcp_options
+    tier: 1
+  - type: managed_prefix_list
+    operation: DescribeManagedPrefixLists
+    items: PrefixLists[]
+    id: PrefixListId
+    name: PrefixListName
+    arn: PrefixListArn
+    terraform_type: aws_ec2_managed_prefix_list
+    aws_managed_when: "OwnerId=='AWS'"
+    tier: 1
+  - type: flow_log
+    operation: DescribeFlowLogs
+    items: FlowLogs[]
+    id: FlowLogId
+    arn_template: "arn:{partition}:ec2:{region}:{account}:vpc-flow-log/{id}"
+    terraform_type: aws_flow_log
+    tier: 1
+  - type: transit_gateway
+    operation: DescribeTransitGateways
+    items: "TransitGateways[?State!='deleted']"
+    id: TransitGatewayId
+    arn: TransitGatewayArn
+    terraform_type: aws_ec2_transit_gateway
+    tier: 1
+  - type: transit_gateway_vpc_attachment
+    operation: DescribeTransitGatewayVpcAttachments
+    items: "TransitGatewayVpcAttachments[?State!='deleted']"
+    id: TransitGatewayAttachmentId
+    arn_template: "arn:{partition}:ec2:{region}:{account}:transit-gateway-attachment/{id}"
+    terraform_type: aws_ec2_transit_gateway_vpc_attachment
+    tier: 1
+  - type: vpn_gateway
+    operation: DescribeVpnGateways
+    items: "VpnGateways[?State!='deleted']"
+    id: VpnGatewayId
+    arn_template: "arn:{partition}:ec2:{region}:{account}:vpn-gateway/{id}"
+    terraform_type: aws_vpn_gateway
+    tier: 1
+  - type: customer_gateway
+    operation: DescribeCustomerGateways
+    items: "CustomerGateways[?State!='deleted']"
+    id: CustomerGatewayId
+    arn_template: "arn:{partition}:ec2:{region}:{account}:customer-gateway/{id}"
+    terraform_type: aws_customer_gateway
+    tier: 1
+  - type: vpn_connection
+    operation: DescribeVpnConnections
+    items: "VpnConnections[?State!='deleted']"
+    id: VpnConnectionId
+    arn_template: "arn:{partition}:ec2:{region}:{account}:vpn-connection/{id}"
+    terraform_type: aws_vpn_connection
+    tier: 1
+
+  # ---------- Tier 2: computação ----------
+  - type: instance
+    operation: DescribeInstances
+    items: "Reservations[].Instances[] | [?State.Name!='terminated']"
+    id: InstanceId
+    arn_template: "arn:{partition}:ec2:{region}:{account}:instance/{id}"
+    terraform_type: aws_instance
+    tier: 2
+  - type: network_interface
+    operation: DescribeNetworkInterfaces
+    items: NetworkInterfaces[]
+    id: NetworkInterfaceId
+    arn_template: "arn:{partition}:ec2:{region}:{account}:network-interface/{id}"
+    terraform_type: aws_network_interface
+    aws_managed_when: "RequesterManaged || InterfaceType!='interface'"
+    tags: TagSet
+    tier: 2
+    notes: ENIs criadas por serviços (Lambda, ELB, RDS...) ficam como somente referência.
+  - type: volume
+    operation: DescribeVolumes
+    items: Volumes[]
+    id: VolumeId
+    arn_template: "arn:{partition}:ec2:{region}:{account}:volume/{id}"
+    terraform_type: aws_ebs_volume
+    tier: 2
+  - type: key_pair
+    operation: DescribeKeyPairs
+    items: KeyPairs[]
+    id: KeyName
+    arn_template: "arn:{partition}:ec2:{region}:{account}:key-pair/{id}"
+    terraform_type: aws_key_pair
+    tier: 2
+  - type: launch_template
+    operation: DescribeLaunchTemplates
+    items: LaunchTemplates[]
+    id: LaunchTemplateId
+    name: LaunchTemplateName
+    arn_template: "arn:{partition}:ec2:{region}:{account}:launch-template/{id}"
+    terraform_type: aws_launch_template
+    tier: 2
+  - type: placement_group
+    operation: DescribePlacementGroups
+    items: PlacementGroups[]
+    id: GroupName
+    arn: GroupArn
+    terraform_type: aws_placement_group
+    tier: 2
+  - type: ami
+    operation: DescribeImages
+    params: {Owners: [self]}
+    items: Images[]
+    id: ImageId
+    name: Name
+    arn_template: "arn:{partition}:ec2:{region}::image/{id}"
+    terraform_type: aws_ami
+    tier: 2
+  - type: ebs_snapshot
+    operation: DescribeSnapshots
+    params: {OwnerIds: [self]}
+    items: Snapshots[]
+    id: SnapshotId
+    arn_template: "arn:{partition}:ec2:{region}::snapshot/{id}"
+    terraform_type: aws_ebs_snapshot
+    tier: 2
+  - type: ebs_encryption_by_default
+    operation: GetEbsEncryptionByDefault
+    items: "[@]"
+    id: "'ebs-encryption-by-default'"
+    terraform_type: aws_ebs_encryption_by_default
+    tier: 2

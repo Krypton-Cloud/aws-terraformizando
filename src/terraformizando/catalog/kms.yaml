@@ -1,0 +1,18 @@
+service: kms
+resources:
+  - type: alias
+    operation: ListAliases
+    items: Aliases[]
+    id: AliasName
+    arn: AliasArn
+    terraform_type: aws_kms_alias
+    aws_managed_when: "starts_with(AliasName, 'alias/aws/')"
+    tier: 3
+  - type: key
+    operation: ListKeys
+    items: Keys[]
+    id: KeyId
+    arn: KeyArn
+    terraform_type: aws_kms_key
+    tier: 3
+    notes: Chaves gerenciadas pela AWS são identificadas pelo alias alias/aws/* (enriquecimento na Fase 2).

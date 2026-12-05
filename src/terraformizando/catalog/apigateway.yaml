@@ -1,0 +1,52 @@
+service: apigateway
+resources:
+  - type: rest_api
+    operation: GetRestApis
+    items: items[]
+    id: id
+    name: name
+    arn_template: "arn:{partition}:apigateway:{region}::/restapis/{id}"
+    tags: tags
+    terraform_type: aws_api_gateway_rest_api
+    tier: 5
+  - type: stage
+    operation: GetStages
+    parent: {type: rest_api, params: {restApiId: _parent.id}}
+    items: item[]
+    id: "join('/', [_parent.id, stageName])"
+    name: stageName
+    tags: tags
+    terraform_type: aws_api_gateway_stage
+    tier: 5
+  - type: domain_name
+    operation: GetDomainNames
+    items: items[]
+    id: domainName
+    tags: tags
+    terraform_type: aws_api_gateway_domain_name
+    tier: 5
+  - type: usage_plan
+    operation: GetUsagePlans
+    items: items[]
+    id: id
+    name: name
+    tags: tags
+    terraform_type: aws_api_gateway_usage_plan
+    tier: 5
+  - type: api_key
+    operation: GetApiKeys
+    params: {includeValues: false}
+    items: items[]
+    id: id
+    name: name
+    tags: tags
+    terraform_type: aws_api_gateway_api_key
+    tier: 5
+  - type: vpc_link
+    operation: GetVpcLinks
+    items: items[]
+    id: id
+    name: name
+    tags: tags
+    terraform_type: aws_api_gateway_vpc_link
+    tier: 5
