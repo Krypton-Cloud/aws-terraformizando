@@ -7,8 +7,9 @@
 
 CLI interativa (com modo não interativo via flags) que **lê** uma conta AWS existente e gera código **Terraform** confiável e gerenciável a partir do ambiente real, com documentação e diagrama da infraestrutura.
 
-> **Status:** Fase 1 (Fundação) implementada: autenticação, descoberta e relatório de cobertura.
-> A geração de código Terraform começa na Fase 2. A documentação em `docs/` é a fonte de verdade do projeto.
+> **Status:** Fase 1 (descoberta e relatório de cobertura) concluída. Fase 2 em andamento: o **Tier 1 (rede)** já gera
+> código Terraform com `tfz generate` (imports, pós-processamento, variáveis por região, validação e README com diagrama).
+> A documentação em `docs/` é a fonte de verdade do projeto.
 
 ## Início rápido
 
@@ -17,6 +18,7 @@ uv sync
 uv run tfz doctor
 uv run tfz connect
 uv run tfz discover
+uv run tfz generate output/<conta>/<data>   # Tier 1: VPC, subnets, rotas, gateways, SGs, NACLs...
 ```
 
 Modo não interativo (todos os parâmetros mínimos são obrigatórios; ver [03 - CLI](docs/03-cli.md)):

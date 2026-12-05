@@ -8,8 +8,23 @@ A **descoberta** cobre tudo que for listável desde a Fase 1. Os **tiers** defin
 |---|---|---|
 | **0 - Especificação** | Esta documentação | ✅ Concluída em 2026-11-09 (decisões A-01 a A-16) |
 | **1 - Fundação** ✅ | `tfz doctor`, `connect`, autenticação (perfil + SSO), escolha de regiões, motor de descoberta genérico, lista de bloqueio, deduplicação, relatório de cobertura, `discovery.json` | `tfz discover` lista a conta inteira sem nenhuma chamada fora da lista permitida |
-| **2 - Seleção e geração base** | Seleção, confirmação final, `selection.json`, estrutura de saída, `imports.tf`, pipeline `generate-config-out` + pós-processamento, tfvars por região, validação completa com plan, README PT-BR, diagramas Mermaid + PNG/SVG | Execução ponta a ponta com o Tier 1 terminando em plan sem alterações |
+| **2 - Seleção e geração base** 🚧 | Seleção, confirmação final, `selection.json`, estrutura de saída, `imports.tf`, pipeline `generate-config-out` + pós-processamento, tfvars por região, validação completa com plan, README PT-BR, diagramas Mermaid + PNG/SVG | Execução ponta a ponta com o Tier 1 terminando em plan sem alterações |
 | **3+ - Tiers de conversores** | Um tier por entrega (tabela abaixo) | Cada tipo do tier com teste de conversão e validação com plan sem alterações (A-14) |
+
+### Andamento da Fase 2 (2026-12-05)
+
+| Item | Status |
+|---|---|
+| `tfz generate` / `tfz validate`, seleção, dependências, `selection.json` | ✅ |
+| Estrutura de saída, `imports.tf`, `versions.tf`, `providers.tf`, `backend.tf` comentado | ✅ |
+| Pipeline `generate-config-out` + autocorreção + pós-processamento | ✅ |
+| Variáveis por região (zonas, CIDRs) e sensíveis | ✅ |
+| Validação fmt/validate/tflint/plan + `validation-report.md` | ✅ |
+| README PT-BR com Mermaid | ✅ |
+| Conversores do Tier 1 | ✅ código e testes; validado com `terraform validate` real sobre saída de referência |
+| Plan sem alterações numa conta real | ⏳ próximo passo |
+| Diagramas PNG/SVG (biblioteca `diagrams`) | ⏳ |
+| `tfz run` (pipeline completo num comando) | ⏳ |
 
 ## Tiers de conversores
 

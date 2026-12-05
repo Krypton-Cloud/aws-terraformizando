@@ -29,7 +29,22 @@ src/terraformizando/
 └── doctor.py           # pré-requisitos locais
 ```
 
-Módulos da Fase 2 (ainda não criados): `converters/`, `generator/`, `docs_gen/`, `diagram/`.
+Fase 2, em `generate/`:
+
+```
+generate/
+├── selection.py    # seleção, dependências automáticas (D-05), associações derivadas, selection.json
+├── naming.py       # nomes Terraform (D-03)
+├── scaffold.py     # versions.tf, providers.tf, backend.tf (D-06), imports.tf
+├── terraform.py    # execução do Terraform com trava de somente leitura
+├── hcl.py          # leitura e edição do HCL gerado (strings, interpolações, heredocs)
+├── postprocess.py  # limpeza, referências, variáveis, sensíveis (D-12), um arquivo por serviço
+├── validate.py     # fmt, validate, tflint, plan + validation-report.md
+├── readme.py       # README PT-BR com diagrama Mermaid por região
+└── pipeline.py     # orquestra tudo por contexto
+```
+
+`terraform.py` só executa `version`, `init`, `plan`, `show`, `validate`, `fmt` e `providers`, recusa `-auto-approve`, `-destroy` e `-refresh-only`, e remove credenciais estáticas do ambiente para que o Terraform use apenas o perfil validado.
 
 Somente `auth` cria a sessão boto3, sempre com o guarda de somente leitura instalado antes de qualquer cliente; os demais módulos recebem a conexão já validada.
 
@@ -176,6 +191,10 @@ inventário selecionado
 
 - O HCL vem do próprio provider oficial na versão de referência, então os atributos acompanham o provider sem defasagem.
 - O pós-processamento trabalha sobre o HCL parseado (não por substituição de texto) e é coberto por testes por tipo de recurso.
+- **Autocorreção:** antes do pós-processamento, `terraform validate -json` aponta argumentos que o gerador escreveu errado. Conflitos (`availability_zone` + `availability_zone_id`) mantêm um lado: sai o valor vazio e, entre os restantes, fica o nome mais curto. "Missing required argument" só remove o atributo apontado se o valor for vazio (`ipv6_netmask_length = 0`). Até 5 rodadas.
+- **Listas de objetos viram blocos:** rotas e regras de SG/NACL saem do gerador como `route = [{...}]` com todos os campos, inclusive `ipv6_cidr_block = ""`, que o provider rejeita no plan. Viram blocos `route { ... }` sem os campos vazios. `egress = []` continua como atributo (significa "sem regras").
+- **Argumento `region` por recurso** (provider 6.x): removido quando igual à região do contexto, para permitir replicar o diretório.
+- **Ciclos:** um ID só vira referência se não fechar um ciclo (SG A ↔ SG B); auto-referências ficam literais.
 - Recursos que o `generate-config-out` não consegue gerar corretamente recebem correção específica no conversor do tipo, registrada no catálogo.
 
 ## Validação

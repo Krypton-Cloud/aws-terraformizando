@@ -23,6 +23,12 @@
 | A-17 | 2026-11-09 | Descoberta usa a Resource Groups Tagging API (`GetResources`, sem custo, sem habilitação) como verificação cruzada: ARNs não encontrados pela varredura entram como "não classificado". **Proposta na Fase 1, confirmar.** |
 | A-18 | 2026-11-09 | Budgets bloqueado na descoberta até confirmar se a API cobra por chamada. Contatos da conta (`account:GetContactInformation`) nunca são lidos (dados pessoais). |
 | A-19 | 2026-11-09 | Catálogos públicos da AWS (ARN com conta `aws` ou sem conta com região, e operações de referência listadas em `aws/policy.py`) não entram no inventário; aparecem contados em "operações ignoradas". Motivo: na primeira conta real eram 94% dos itens e escondiam os recursos do cliente. **Proposta, confirmar.** |
+| A-20 | 2026-12-05 | (era D-02) Um arquivo por serviço; o Tier 1 de rede fica em `vpc.tf`. Módulos por camada ficam para uma versão posterior. |
+| A-21 | 2026-12-05 | (era D-03) Nome Terraform = tag `Name` em snake_case; sem tag, o nome do catálogo; sem nenhum, `<tipo>_<fim do ID>`. Recursos padrão: `default`, `default_<zona>`, e SG/NACL/route table padrão com o nome da VPC. Colisões ganham `_2`, `_3`. |
+| A-22 | 2026-12-05 | (era D-05) Dependências entram automaticamente: qualquer ID de outro recurso convertível do mesmo contexto citado na resposta da API. Aparecem como "dependência" na confirmação final. |
+| A-23 | 2026-12-05 | (era D-06) State local por padrão; `backend.tf` com exemplo S3 + `use_lockfile` comentado. A ferramenta não cria bucket. |
+| A-24 | 2026-12-05 | (era D-11) `--git-init` opcional faz `git init` + commit inicial na saída. |
+| A-25 | 2026-12-05 | (era D-12) Valores sensíveis viram variáveis `sensitive` com `default = null` e ficam comentados no tfvars. |
 
 ## Pendências
 
@@ -30,11 +36,5 @@ Nenhuma pendência bloqueante restante. As abaixo têm proposta inicial e podem 
 
 | ID | Tema | Pergunta | Proposta inicial | Bloqueia |
 |---|---|---|---|---|
-| D-02 | Organização dos `.tf` | Um arquivo por serviço (proposto) ou módulos por camada (rede, compute, dados)? | Arquivo por serviço na v1; módulos em versão posterior | Fase 2 |
-| D-03 | Nomes no Terraform | Como nomear os recursos (`aws_vpc.<nome>`)? | Tag `Name` normalizada em snake_case; sem tag, tipo + ID curto | Fase 2 |
 | D-04 | Referência global ↔ regional | Como uma região referencia recursos do contexto `global` (ex.: role IAM)? | Variáveis no tfvars da região (simples, replicável); `terraform_remote_state` como opção | Fase 2 |
-| D-05 | Dependências na seleção | Selecionar um recurso traz automaticamente as dependências (subnet → VPC)? | Sim, marcadas como "incluída por dependência" na confirmação final, com opção de trocar por variável | Fase 2 |
-| D-06 | Backend do state | State local ou S3? Quem cria o bucket? | Gerar `backend.tf` comentado com exemplo S3 + lock nativo (`use_lockfile`); padrão local. A ferramenta não cria o bucket (somente leitura) | Fase 2 |
 | D-09 | Cloud Control API | A Cloud Control API não precisa ser habilitada e, pela página de preços da AWS, não cobra para tipos nativos (só para extensões de terceiros); o acesso é por boto3. Reavaliar como fonte complementar de descoberta? | Manter bloqueada (A-08) até confirmação | — |
-| D-11 | Versionamento da saída | Rodar `git init` + commit inicial no diretório de saída? | Opcional via flag `--git-init` | Fase 2 |
-| D-12 | Segredos no código | Confirmar: valores sensíveis (senha mestre RDS, valores de segredos, variáveis de ambiente marcadas como sensíveis) viram variáveis `sensitive` sem valor no tfvars | Sim | Fase 2 |

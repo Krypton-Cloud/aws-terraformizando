@@ -13,8 +13,8 @@ from terraformizando.inventory.models import (
     ItemStatus,
 )
 
-#: Tiers cujos conversores já existem. Fase 1: nenhum (a conversão começa na Fase 2).
-IMPLEMENTED_TIERS: frozenset[int] = frozenset()
+#: Tiers cujos conversores já existem. Fase 2: Tier 1 (rede).
+IMPLEMENTED_TIERS: frozenset[int] = frozenset({1})
 
 STATUS_LABELS = {
     ItemStatus.CONVERTIBLE: "✅ Convertível",
