@@ -48,3 +48,4 @@ terraform {
 | Data | Terraform | Provider AWS | Observação |
 |---|---|---|---|
 | 2026-11-09 | 1.17.1 | 6.72.0 | Versões iniciais do projeto |
+| 2026-12-05 | 1.17.2 | 6.75.0 | Fase 2: saída do Tier 1 validada com `terraform validate`; `~> 6.72` resolve para 6.75.0 |

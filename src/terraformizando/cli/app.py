@@ -30,7 +30,19 @@ from terraformizando.aws.guard import ReadOnlyViolation
 from terraformizando.cli.params import ExitCode, fail, parse_csv, require_non_interactive, resolve_regions
 from terraformizando.discovery.runner import run_discovery
 from terraformizando.doctor import CheckStatus, run_checks
+from terraformizando.generate.pipeline import revalidate, run_generation
+from terraformizando.generate.selection import (
+    Origin,
+    build_selection,
+    convertible,
+    load_selection,
+    make_filter,
+    save_selection,
+)
+from terraformizando.generate.terraform import TerraformNotAllowed, TerraformNotFound
+from terraformizando.generate.validate import ContextValidation, StepStatus
 from terraformizando.inventory import store
+from terraformizando.inventory.coverage import IMPLEMENTED_TIERS, classify_all
 from terraformizando.ui import console
 from terraformizando.ui.report import render_coverage
 
@@ -340,6 +352,193 @@ def report(
     except FileNotFoundError:
         fail(f"discovery.json não encontrado em {path}", ExitCode.MISSING_PARAMS)
     render_coverage(console, result)
+
+
+def _load_run(path: Path):
+    try:
+        result = store.load_discovery(path)
+    except FileNotFoundError:
+        fail(f"discovery.json não encontrado em {path}", ExitCode.MISSING_PARAMS)
+    run_dir = path if path.is_dir() else path.parent.parent
+    if run_dir.name == "inventory":
+        run_dir = run_dir.parent
+    return result, run_dir.resolve()
+
+
+def _print_validations(results: list[ContextValidation]) -> None:
+    icons = {StepStatus.OK: "[green]✅[/]", StepStatus.FAILED: "[red]❌[/]", StepStatus.SKIPPED: "[yellow]⏭️[/]"}
+    table = Table(title="Validação (fmt, validate, tflint, plan)")
+    table.add_column("Contexto")
+    table.add_column("Etapa")
+    table.add_column("")
+    table.add_column("Detalhe")
+    for res in results:
+        for i, step in enumerate(res.steps):
+            table.add_row(res.context if i == 0 else "", step.name, icons[step.status], escape(step.detail[:120]))
+    console.print(table)
+    for res in results:
+        if res.plan and res.plan.divergences:
+            console.print(f"[yellow]Divergências em {res.context}:[/]")
+            for d in res.plan.divergences[:20]:
+                console.print(f"  • {escape(d)}")
+
+
+@app.command()
+def generate(
+    path: Annotated[Path, typer.Argument(help="Diretório da execução do 'tfz discover'.")],
+    profile: ProfileOpt = None,
+    selection_opt: Annotated[
+        str | None,
+        typer.Option(
+            "--selection",
+            envvar="TFZ_SELECTION",
+            help="'all', tipos Terraform separados por vírgula ou caminho de um selection.json.",
+        ),
+    ] = None,
+    yes: Annotated[bool, typer.Option("--yes", help="Confirma a lista final sem perguntar.")] = False,
+    contexts: Annotated[
+        str | None, typer.Option("--contexts", help="Só estes contextos (ex.: us-east-1,global).")
+    ] = None,
+    vpcs: Annotated[str | None, typer.Option("--vpc", help="Só recursos destas VPCs (IDs).")] = None,
+    skip_validation: Annotated[
+        bool, typer.Option("--skip-validation", help="Não roda fmt/validate/tflint/plan no fim.")
+    ] = False,
+    git_init: Annotated[bool, typer.Option("--git-init", help="git init + commit inicial na saída (D-11).")] = False,
+    non_interactive: NonInteractiveOpt = False,
+    log_level: LogLevelOpt = "info",
+) -> None:
+    """Seleciona recursos convertíveis e gera o código Terraform validado (imports + plan, nunca apply)."""
+    interactive = not non_interactive
+    if not interactive:
+        require_non_interactive({"--selection": (selection_opt, "TFZ_SELECTION"), "--yes": (yes, None)})
+    result, run_dir = _load_run(path)
+    _setup_logging(log_level, store.inventory_dir(run_dir) / store.LOG_FILE)
+    classify_all(result, IMPLEMENTED_TIERS)
+    pool = convertible(result)
+    if not pool:
+        fail(
+            f"nenhum recurso convertível nesta descoberta (tiers implementados: "
+            f"{', '.join(map(str, sorted(IMPLEMENTED_TIERS)))}).",
+            ExitCode.MISSING_PARAMS,
+        )
+
+    # 7. Seleção
+    preset = Path(selection_opt).expanduser() if selection_opt and selection_opt.endswith(".json") else None
+    if preset is not None:
+        try:
+            selection = load_selection(preset)
+        except FileNotFoundError:
+            fail(f"selection.json não encontrado: {preset}", ExitCode.MISSING_PARAMS)
+        if selection.account_id != result.meta.account_id:
+            fail("o selection.json é de outra conta.", ExitCode.ACCOUNT_MISMATCH)
+    else:
+        types: set[str] | None = None
+        if selection_opt and selection_opt.strip().lower() != "all":
+            types = parse_csv(selection_opt)
+        elif not selection_opt and interactive:
+            counts: dict[str, int] = {}
+            for item in pool:
+                counts[item.terraform_type] = counts.get(item.terraform_type, 0) + 1
+            types = set(
+                _ask(
+                    questionary.checkbox(
+                        "Tipos a converter (dependências entram automaticamente):",
+                        choices=[questionary.Choice(f"{t} ({n})", t, checked=True) for t, n in sorted(counts.items())],
+                        validate=lambda chosen: bool(chosen) or "Selecione ao menos um tipo.",
+                    )
+                )
+            )
+        selection = build_selection(result, make_filter(parse_csv(contexts), types, parse_csv(vpcs)))
+    if not selection.entries:
+        fail("o filtro não selecionou nenhum recurso.", ExitCode.MISSING_PARAMS)
+
+    # 8. Confirmação final
+    labels = {Origin.SELECTED: "selecionado", Origin.DEPENDENCY: "dependência", Origin.DERIVED: "associação"}
+    table = Table(title=f"Será gerado ({len(selection.entries)} recursos)")
+    table.add_column("Contexto")
+    table.add_column("Recurso Terraform")
+    table.add_column("ID na AWS")
+    table.add_column("Origem")
+    for e in selection.entries:
+        table.add_row(e.context, e.address, escape(e.import_id), labels[e.origin])
+    console.print(table)
+    if not yes and not _ask(questionary.confirm("Gerar o código para estes recursos?", default=True)):
+        fail("operação cancelada pelo operador.", ExitCode.CANCELLED)
+    save_selection(selection, store.inventory_dir(run_dir))
+
+    # Conexão: o plan lê a AWS com o mesmo perfil, sempre na conta da descoberta.
+    profile = profile or result.meta.profile
+    conn = _connect(profile, result.meta.account_id, interactive)
+    _print_identity(conn)
+
+    # 9-11. Geração, validação, documentação
+    try:
+        with console.status("Gerando...") as status:
+            report = run_generation(
+                run_dir,
+                selection,
+                result,
+                profile,
+                validate=not skip_validation,
+                git_init=git_init,
+                progress=lambda ctx, step: status.update(f"[bold]{ctx}[/]: {step}..."),
+            )
+    except (TerraformNotFound, TerraformNotAllowed) as exc:
+        fail(str(exc), ExitCode.UNEXPECTED)
+
+    # 12. Resumo
+    summary = Table(title="Geração")
+    summary.add_column("Contexto")
+    summary.add_column("Diretório")
+    summary.add_column("Recursos", justify="right")
+    summary.add_column("Referências", justify="right")
+    summary.add_column("Variáveis", justify="right")
+    summary.add_column("Observações")
+    for c in report.contexts:
+        notes = [f"[red]{escape(c.error)}[/]"] if c.error else []
+        if c.missing:
+            notes.append(f"[yellow]não gerados: {len(c.missing)}[/]")
+        if c.healed:
+            notes.append(f"{c.healed} argumento(s) conflitante(s) removido(s)")
+        summary.add_row(
+            c.context,
+            str(c.directory.relative_to(run_dir)),
+            str(c.resources),
+            str(c.references),
+            str(c.variables),
+            "; ".join(notes),
+        )
+    console.print(summary)
+    if report.validations:
+        _print_validations(report.validations)
+    console.print(f"Saída: [bold]{run_dir}[/] (README.md, inventory/selection.json)")
+    if any(c.error for c in report.contexts):
+        raise typer.Exit(ExitCode.UNEXPECTED)
+    if report.validations and not report.ok:
+        console.print("[red]A validação encontrou divergências: veja inventory/validation-report.md[/]")
+        raise typer.Exit(ExitCode.VALIDATION_FAILED)
+
+
+@app.command()
+def validate(
+    path: Annotated[Path, typer.Argument(help="Diretório de uma execução já gerada.")],
+    profile: ProfileOpt = None,
+    non_interactive: NonInteractiveOpt = False,
+) -> None:
+    """Reexecuta fmt, validate, tflint e plan no código gerado (nunca apply)."""
+    result, run_dir = _load_run(path)
+    _setup_logging("info", store.inventory_dir(run_dir) / store.LOG_FILE)
+    try:
+        selection = load_selection(run_dir)
+    except FileNotFoundError:
+        fail("selection.json não encontrado: rode 'tfz generate' antes.", ExitCode.MISSING_PARAMS)
+    profile = profile or result.meta.profile
+    _connect(profile, result.meta.account_id, not non_interactive)
+    with console.status("Validando..."):
+        results = revalidate(run_dir, selection, profile)
+    _print_validations(results)
+    if not all(r.ok for r in results):
+        raise typer.Exit(ExitCode.VALIDATION_FAILED)
 
 
 def main() -> None:

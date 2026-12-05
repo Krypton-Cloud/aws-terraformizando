@@ -1,0 +1,11 @@
+{
+  "format_version": "1.2",
+  "resource_changes": [
+    {"address": "aws_vpc.prod", "change": {"actions": ["update"], "importing": {"id": "vpc-0aaa1111"},
+      "before": {"enable_dns_hostnames": false, "cidr_block": "10.0.0.0/16"},
+      "after": {"enable_dns_hostnames": true, "cidr_block": "10.0.0.0/16"}, "after_unknown": {}}},
+    {"address": "aws_subnet.a", "change": {"actions": ["no-op"], "importing": {"id": "subnet-1"}}},
+    {"address": "aws_internet_gateway.igw", "change": {"actions": ["no-op"], "importing": {"id": "igw-1"}}},
+    {"address": "aws_route_table.extra", "change": {"actions": ["create"]}}
+  ]
+}

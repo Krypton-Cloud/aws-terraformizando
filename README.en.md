@@ -7,8 +7,9 @@
 
 An interactive CLI (with a non-interactive mode driven by flags) that **reads** an existing AWS account and generates reliable, manageable **Terraform** code from the real environment, with documentation and infrastructure diagrams.
 
-> **Status:** Phase 1 (Foundation) is done: authentication, discovery and the coverage report.
-> Terraform generation is being built in Phase 2. The docs in `docs/` (in Portuguese) are the project's source of truth.
+> **Status:** Phase 1 (discovery and coverage report) is done. Phase 2 is in progress: **Tier 1 (networking)** already
+> generates Terraform with `tfz generate` (imports, post-processing, per-region variables, validation and a README with a diagram).
+> The docs in `docs/` (in Portuguese) are the project's source of truth.
 
 ## Quick start
 
@@ -17,6 +18,7 @@ uv sync
 uv run tfz doctor
 uv run tfz connect
 uv run tfz discover
+uv run tfz generate output/<account>/<date>   # Tier 1: VPC, subnets, routes, gateways, SGs, NACLs...
 ```
 
 Non-interactive mode (every minimum parameter is required; see [03 - CLI](docs/03-cli.md)):
@@ -41,7 +43,7 @@ uv run tfz discover --non-interactive \
 
 1. **Discovery:** a generic sweep over every read-only, parameter-less `List*/Describe*/Get*` operation in botocore, plus a YAML catalog with precise rules for ~37 services, plus a cross-check with the Resource Groups Tagging API.
 2. **Coverage report:** ✅ convertible, ❌ not yet convertible, 🔒 access denied, ❓ unclassified.
-3. **Generation (Phase 2):** native `import {}` blocks, `terraform plan -generate-config-out` with the official provider, then Python post-processing (references instead of literal IDs, variables per region, one file per service).
+3. **Generation (Phase 2, Tier 1 available):** native `import {}` blocks, `terraform plan -generate-config-out` with the official provider, a self-healing pass driven by `terraform validate -json`, then Python post-processing (references instead of literal IDs without cycles, per-region variables, sensitive values as variables, one file per service).
 4. **Validation:** `terraform fmt`, `validate`, `tflint` and `plan`. Success means *N to import, 0 to add, 0 to change, 0 to destroy*.
 
 ## Contributing

@@ -22,6 +22,8 @@ Os testes isolam `~/.aws` (variáveis `AWS_CONFIG_FILE` / `AWS_SHARED_CREDENTIAL
 | `test_engine.py` | Ordem global → regiões; S3 atribuído à região do bucket; recursos da AWS mantidos e mapeados para `aws_default_*`; sem duplicar globais; listagens dependentes; Tagging API só adiciona ARNs desconhecidos; sem permissão registrado |
 | `test_profiles.py` | Classificação de perfis, recusa de assume role, nenhuma credencial exposta |
 | `test_sanitize.py` | Valores de variáveis de ambiente e chaves sensíveis removidos antes de gravar |
+| `test_generate.py` | Nomes, seleção com dependências e associações, leitura do HCL (heredocs, strings escapadas), referências sem ciclo, variáveis, sensíveis, listas de objetos → blocos, autocorreção, trava do Terraform, resumo do plan |
+| `test_pipeline.py` | Pipeline completo e `tfz generate` com um Terraform falso (`tests/fixtures/fake_terraform.py`): estrutura de saída, README, validação, perfil e conta da descoberta |
 | `test_cli.py` | Modo não interativo aborta com código 2 **sem chamar a AWS** quando falta parâmetro; variáveis de ambiente valem como flags |
 
 ## Adicionar um tipo de recurso ao catálogo

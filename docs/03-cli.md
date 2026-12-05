@@ -14,8 +14,8 @@ A ferramenta funciona em dois modos:
 | `tfz run` | Pipeline completo: conexão → escopo → descoberta → relatório → seleção → confirmação → conversão → README/diagrama | Leitura | Fase 2 |
 | `tfz connect` | Só valida perfil, SSO e identidade; mostra conta, alias e regiões habilitadas | Leitura | ✅ Fase 1 |
 | `tfz discover` | Conexão + escopo + descoberta + relatório de cobertura. Grava `discovery.json` e `coverage-report.md` | Leitura | ✅ Fase 1 |
-| `tfz generate` | Gera e valida o código a partir de um `discovery.json` + `selection.json` já existentes | Leitura* | Fase 2 |
-| `tfz validate` | Reexecuta só a validação (fmt, validate, tflint, plan) num diretório de saída existente | Leitura* | Fase 2 |
+| `tfz generate` | Seleção, confirmação, geração e validação do código a partir de um `discovery.json` | Leitura* | ✅ Fase 2 (Tier 1) |
+| `tfz validate` | Reexecuta só a validação (fmt, validate, tflint, plan) num diretório de saída existente | Leitura* | ✅ Fase 2 |
 | `tfz report` | Reexibe o relatório de cobertura de uma execução anterior | Não | ✅ Fase 1 |
 | `tfz doctor` | Verifica pré-requisitos locais (Python, Terraform, tflint, Graphviz, AWS CLI, versões) | Não | ✅ Fase 1 |
 
@@ -44,6 +44,7 @@ A ferramenta funciona em dois modos:
 |---|---|
 | `tfz connect` | `--profile` |
 | `tfz discover` | `--profile`, `--regions`, `--client-name`, `--operator-name`, `--output-dir` |
+| `tfz generate` | `--selection`, `--yes` (o perfil e a conta vêm do `discovery.json`) |
 | `tfz run` (Fase 2) | todos da tabela abaixo |
 
 Cada flag também pode vir da variável de ambiente indicada.
@@ -97,6 +98,29 @@ Erro: parâmetros obrigatórios ausentes no modo não interativo:
   --yes
 Nenhuma chamada à AWS foi feita.
 ```
+
+## `tfz generate`
+
+```bash
+# interativo: escolhe os tipos, mostra a lista final e pede confirmação
+tfz generate output/123456789012-exemplo/2026-12-05_101500
+
+# não interativo
+tfz generate output/123456789012-exemplo/2026-12-05_101500 --non-interactive \
+  --selection aws_vpc,aws_subnet,aws_route_table --yes
+```
+
+| Flag | Descrição |
+|---|---|
+| `--selection` (`TFZ_SELECTION`) | `all`, tipos Terraform separados por vírgula ou caminho de um `selection.json` salvo |
+| `--yes` | Confirma a lista final sem perguntar |
+| `--contexts` | Só estes contextos (`global`, `us-east-1`...) |
+| `--vpc` | Só recursos destas VPCs |
+| `--profile` | Outro perfil para o plan (padrão: o da descoberta). A conta precisa ser a mesma da descoberta |
+| `--skip-validation` | Não roda fmt/validate/tflint/plan no fim |
+| `--git-init` | `git init` + commit inicial no diretório de saída (D-11) |
+
+Dependências entram automaticamente (subnet → VPC, rota → internet gateway) e aparecem como "dependência" na lista final. Associações de route table e de DHCP options são derivadas e aparecem como "associação".
 
 ## Códigos de saída
 
