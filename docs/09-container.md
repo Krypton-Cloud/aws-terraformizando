@@ -29,13 +29,19 @@ As versões estão em [`src/infrascribe/versions.toml`](../src/infrascribe/versi
 
 ### Com o script (recomendado)
 
-[`scripts/iscribe-docker`](../scripts/iscribe-docker) monta `~/.aws` e `./output`, repassa as variáveis `ISCRIBE_*` e, no Linux, roda com o seu usuário para a saída não mudar de dono.
+O passo a passo completo, para quem nunca usou a ferramenta, está no [README](../README.md#passo-a-passo-primeira-execução-na-aws).
+
+[`scripts/iscribe-build`](../scripts/iscribe-build) constrói a imagem nesta máquina a partir do repositório (`aws` por padrão, ou `azure`) com a tag que o `iscribe-docker` usa. Enquanto não houver imagem publicada, este é o caminho.
+
+[`scripts/iscribe-docker`](../scripts/iscribe-docker) monta `~/.aws` e `./output`, repassa as variáveis `ISCRIBE_*` e, no Linux, roda com o seu usuário para a saída não mudar de dono. Se a imagem não existir na máquina, tenta baixá-la e, se não conseguir, diz para rodar o `iscribe-build`.
 
 ```bash
-export ISCRIBE_IMAGE=ghcr.io/krypton-cloud/infrascribe:0.2.0-aws   # fixe a versão
+scripts/iscribe-build               # uma vez, e de novo depois de cada git pull
 scripts/iscribe-docker doctor
 scripts/iscribe-docker run          # fluxo interativo completo
 ```
+
+Com imagem publicada, fixe a versão para resultados reproduzíveis: `export ISCRIBE_IMAGE=ghcr.io/krypton-cloud/infrascribe:0.2.0-aws`.
 
 ### Login SSO
 
@@ -56,11 +62,7 @@ scripts/iscribe-docker az login --use-device-code --tenant <tenant-id>
 scripts/iscribe-docker discover --cloud azure --subscription-id <subscription-id>
 ```
 
-O login fica em `~/.infrascribe/azure` no host (`ISCRIBE_HOST_AZURE_DIR` muda o caminho), montado em `/home/iscribe/.azure`. De propósito não é o `~/.azure` do operador, para a ferramenta não depender nem mexer numa instalação local do Azure CLI. Enquanto o Azure estiver em testes a release não publica a imagem; para usar, construa localmente:
-
-```bash
-docker build --target runtime-azure -t ghcr.io/krypton-cloud/infrascribe:azure .
-```
+O login fica em `~/.infrascribe/azure` no host (`ISCRIBE_HOST_AZURE_DIR` muda o caminho), montado em `/home/iscribe/.azure`. De propósito não é o `~/.azure` do operador, para a ferramenta não depender nem mexer numa instalação local do Azure CLI. Enquanto o Azure estiver em testes a release não publica a imagem; para usar, construa localmente com `scripts/iscribe-build azure`.
 
 ### Com `docker run`
 

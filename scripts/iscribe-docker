@@ -39,6 +39,21 @@ if [ "${1:-}" = "aws" ]; then CLOUD=aws; fi
 IMAGE="${ISCRIBE_IMAGE:-$REPO:$CLOUD}"
 mkdir -p "$OUTPUT"
 
+if ! docker info >/dev/null 2>&1; then
+  echo "Erro: o Docker não está rodando. Abra o Docker Desktop (ou inicie o serviço do Docker) e tente de novo." >&2
+  exit 1
+fi
+
+# Sem a imagem nesta máquina: tenta baixar; se não houver imagem publicada, explica como construir.
+if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+  if ! docker pull "$IMAGE" >/dev/null 2>&1; then
+    echo "Erro: a imagem $IMAGE não existe nesta máquina nem pôde ser baixada." >&2
+    echo "Construa-a a partir deste repositório (uma vez; leva de 5 a 15 minutos):" >&2
+    echo "  scripts/iscribe-build $CLOUD" >&2
+    exit 1
+  fi
+fi
+
 case "$CLOUD" in
   azure)
     AZURE_DIR="${ISCRIBE_HOST_AZURE_DIR:-$HOME/.infrascribe/azure}"
