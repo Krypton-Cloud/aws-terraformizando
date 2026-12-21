@@ -212,6 +212,105 @@ def test_diagnostic_fixes_remove_conflicting_single_line_attribute():
     assert "instance" not in fixed and 'domain   = "vpc"' in fixed
 
 
+def test_diagnostic_fixes_unknown_key_and_empty_values():
+    """Provider 6.7x (conta real, 2026-12-21): ``id`` gerado é rejeitado e ``""`` falha na validação de formato."""
+    text = (
+        'resource "aws_default_subnet" "a" {\n'
+        '  id                = "subnet-1"\n'
+        '  ipv6_cidr_block   = ""\n'
+        '  availability_zone = "us-east-1a"\n'
+        "  dns_options {\n"
+        '    private_dns_preference = ""\n'
+        '    dns_record_ip_type     = "ipv4"\n'
+        "  }\n"
+        "}\n"
+    )
+
+    def diag(summary, line):
+        return {"severity": "error", "summary": summary, "range": {"filename": "generated.tf", "start": {"line": line}}}
+
+    diags = [
+        diag("Invalid or unknown key", 2),
+        diag('"" is not a valid CIDR block: invalid CIDR address: ', 3),
+        diag('expected dns_options.0.private_dns_preference to be one of ["ALL_DOMAINS"], got ', 6),
+        diag('"10.0.0.0/33" is not a valid CIDR block', 4),  # valor não vazio: não mexe
+    ]
+    fixed, removed = postprocess.apply_diagnostic_fixes(text, diags)
+    assert removed == 3
+    assert " id " not in fixed and "ipv6_cidr_block" not in fixed and "private_dns_preference" not in fixed
+    assert "availability_zone" in fixed and "dns_record_ip_type" in fixed
+
+
+def test_unknown_key_never_wins_a_conflict_group():
+    """Regressão (conta real): ``id`` removível no mesmo recurso de um conflito não pode tirar ``subnet_id``."""
+    text = (
+        'resource "aws_route_table_association" "a" {\n'
+        '  gateway_id     = ""\n'
+        '  id             = "rtbassoc-1"\n'
+        '  route_table_id = "rtb-1"\n'
+        '  subnet_id      = "subnet-1"\n'
+        "}\n"
+    )
+
+    def diag(summary, line):
+        return {"severity": "error", "summary": summary, "range": {"filename": "generated.tf", "start": {"line": line}}}
+
+    diags = [
+        diag("Invalid combination of arguments", 2),
+        diag("Invalid combination of arguments", 5),
+        diag("Invalid or unknown key", 3),
+    ]
+    fixed, removed = postprocess.apply_diagnostic_fixes(text, diags)
+    assert removed == 2
+    assert 'subnet_id      = "subnet-1"' in fixed and "gateway_id" not in fixed and " id " not in fixed
+
+
+def test_zero_value_rejected_by_provider_is_removed():
+    text = 'resource "aws_subnet" "a" {\n  enable_lni_at_device_index = 0\n  map_public_ip_on_launch = false\n}\n'
+    diags = [
+        {
+            "severity": "error",
+            "summary": "enable_lni_at_device_index must not be zero, got 0",
+            "range": {"filename": "generated.tf", "start": {"line": 2}},
+        }
+    ]
+    fixed, removed = postprocess.apply_diagnostic_fixes(text, diags)
+    assert removed == 1 and "enable_lni_at_device_index" not in fixed and "map_public_ip_on_launch" in fixed
+
+    text = 'resource "aws_vpc_endpoint" "e" {\n  dns_options {\n    private_dns_specified_domains = []\n  }\n}\n'
+    diags = [
+        {
+            "severity": "error",
+            "summary": "Not enough list items",
+            "range": {"filename": "generated.tf", "start": {"line": 3}},
+        }
+    ]
+    fixed, removed = postprocess.apply_diagnostic_fixes(text, diags)
+    assert removed == 1 and "private_dns_specified_domains" not in fixed
+
+
+def test_nested_blocks_written_by_generator_lose_empty_fields():
+    """``aws_default_network_acl`` vem com ``egress { ... }`` já em bloco e ``ipv6_cidr_block = ""``."""
+    from terraformizando.generate import hcl
+
+    text = (
+        'resource "aws_default_network_acl" "d" {\n'
+        '  default_network_acl_id = "acl-1"\n'
+        "  egress {\n"
+        '    action          = "allow"\n'
+        '    cidr_block      = "0.0.0.0/0"\n'
+        '    ipv6_cidr_block = ""\n'
+        "    rule_no         = 100\n"
+        "  }\n"
+        "}\n"
+    )
+    res = hcl.parse_resources(text)[0]
+    postprocess._attributes_to_blocks(res)
+    rendered = res.render()
+    assert "ipv6_cidr_block" not in rendered
+    assert 'cidr_block      = "0.0.0.0/0"' in rendered and "rule_no" in rendered
+
+
 # ---------------------------------------------------------------- Terraform somente leitura
 
 
@@ -266,3 +365,20 @@ def test_attribute_lists_become_blocks_without_empty_fields():
     app = vpc_tf.split('resource "aws_security_group" "app"')[1].split('resource "')[0]
     assert "egress      = []" in app  # lista vazia explícita continua como atributo (sem regras)
     assert app.count("  ingress {") == 1
+
+
+def test_default_route_table_is_imported_by_vpc_id():
+    from terraformizando.generate.selection import import_id_for
+    from tests.tier1 import item
+
+    rt = item("route_table", "aws_default_route_table", "rtb-1", {"RouteTableId": "rtb-1", "VpcId": "vpc-9"})
+    assert import_id_for(rt) == "vpc-9"
+    assert import_id_for(item("vpc", "aws_vpc", "vpc-9", {"VpcId": "vpc-9"})) == "vpc-9"
+
+
+def test_vpc_flow_log_belongs_to_its_vpc():
+    from terraformizando.generate.selection import _vpc_of
+    from tests.tier1 import item
+
+    assert _vpc_of(item("flow_log", "aws_flow_log", "fl-1", {"FlowLogId": "fl-1", "ResourceId": "vpc-7"})) == "vpc-7"
+    assert _vpc_of(item("flow_log", "aws_flow_log", "fl-2", {"ResourceId": "subnet-1"})) is None

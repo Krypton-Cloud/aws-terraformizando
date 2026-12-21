@@ -11,7 +11,7 @@ A ferramenta funciona em dois modos:
 
 | Comando | O que faz | Toca a AWS? | Disponível |
 |---|---|---|---|
-| `tfz run` | Pipeline completo: conexão → escopo → descoberta → relatório → seleção → confirmação → conversão → README/diagrama | Leitura | Fase 2 |
+| `tfz run` | Pipeline completo: conexão → escopo → descoberta → relatório → seleção → confirmação → conversão → README/diagrama | Leitura* | ✅ Fase 2 |
 | `tfz connect` | Só valida perfil, SSO e identidade; mostra conta, alias e regiões habilitadas | Leitura | ✅ Fase 1 |
 | `tfz discover` | Conexão + escopo + descoberta + relatório de cobertura. Grava `discovery.json` e `coverage-report.md` | Leitura | ✅ Fase 1 |
 | `tfz generate` | Seleção, confirmação, geração e validação do código a partir de um `discovery.json` | Leitura* | ✅ Fase 2 (Tier 1) |
@@ -45,7 +45,7 @@ A ferramenta funciona em dois modos:
 | `tfz connect` | `--profile` |
 | `tfz discover` | `--profile`, `--regions`, `--client-name`, `--operator-name`, `--output-dir` |
 | `tfz generate` | `--selection`, `--yes` (o perfil e a conta vêm do `discovery.json`) |
-| `tfz run` (Fase 2) | todos da tabela abaixo |
+| `tfz run` | todos da tabela abaixo |
 
 Cada flag também pode vir da variável de ambiente indicada.
 
