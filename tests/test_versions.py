@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from terraformizando.cloud import get_rules
-from terraformizando.generate import scaffold, versions
+from infrascribe.cloud import get_rules
+from infrascribe.generate import scaffold, versions
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -74,7 +74,7 @@ def test_lock_file_copied_when_configured(tmp_path: Path, monkeypatch: pytest.Mo
 
 
 def test_strict_mode_blocks_other_terraform(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from terraformizando.generate import pipeline
+    from infrascribe.generate import pipeline
 
     monkeypatch.setattr(pipeline.Terraform, "version", lambda self: "1.0.0")
     monkeypatch.setenv(versions.ENV_STRICT, "1")

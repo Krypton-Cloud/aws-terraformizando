@@ -1,6 +1,6 @@
 from typer.testing import CliRunner
 
-from terraformizando.cli import app as cli
+from infrascribe.cli import app as cli
 
 runner = CliRunner()
 
@@ -17,7 +17,7 @@ def test_non_interactive_missing_params_exit_2_without_aws(monkeypatch):
 
 
 def test_env_vars_satisfy_required_params(monkeypatch):
-    from terraformizando.clouds.aws.auth import AuthError
+    from infrascribe.clouds.aws.auth import AuthError
 
     def fake_connect(*_a, **_k):
         raise AuthError("perfil inválido")
@@ -38,7 +38,7 @@ def test_resolve_regions():
     import pytest
     import typer
 
-    from terraformizando.cli.params import resolve_regions
+    from infrascribe.cli.params import resolve_regions
 
     enabled = ["sa-east-1", "us-east-1", "us-west-2"]
     assert resolve_regions("all", enabled) == enabled
@@ -64,3 +64,29 @@ def test_aws_is_the_default_cloud():
     default = runner.invoke(cli.app, ["catalog", "--markdown"])
     assert explicit.exit_code == default.exit_code == 0
     assert explicit.output == default.output
+
+
+def test_iscribe_env_vars_win_over_legacy_tfz(monkeypatch):
+    from infrascribe import env
+
+    monkeypatch.setenv("TFZ_REGIONS", "sa-east-1")
+    assert env.get("REGIONS") == "sa-east-1"  # o nome antigo continua valendo
+    monkeypatch.setenv("ISCRIBE_REGIONS", "us-east-1")
+    assert env.get("REGIONS") == "us-east-1"
+
+
+def test_missing_params_message_names_the_new_variables(monkeypatch):
+    monkeypatch.setattr(cli, "connect", lambda *a, **k: None)
+    result = runner.invoke(cli.app, ["discover", "--non-interactive"])
+    assert result.exit_code == 2
+    assert "ISCRIBE_PROFILE" in result.output and "TFZ_" not in result.output
+
+
+def test_legacy_tfz_command_warns(monkeypatch, capsys):
+    import pytest
+
+    monkeypatch.setattr("sys.argv", ["tfz", "--version"])
+    with pytest.raises(SystemExit):
+        cli.main_legacy()
+    captured = capsys.readouterr()
+    assert "iscribe" in captured.err and "Infrascribe" in captured.out

@@ -1,6 +1,6 @@
 import pytest
 
-from terraformizando.clouds.aws.policy import deny_reason, discovery_skip_reason, service_skip_reason
+from infrascribe.clouds.aws.policy import deny_reason, discovery_skip_reason, service_skip_reason
 
 
 @pytest.mark.parametrize(
@@ -85,7 +85,7 @@ def test_services_scanned(service):
 def test_reference_and_override_operations_exist_in_botocore():
     import botocore.session
 
-    from terraformizando.clouds.aws.policy import GENERIC_PARAM_OVERRIDES, REFERENCE_OPERATIONS
+    from infrascribe.clouds.aws.policy import GENERIC_PARAM_OVERRIDES, REFERENCE_OPERATIONS
 
     session = botocore.session.get_session()
     for service, operation in REFERENCE_OPERATIONS:
@@ -96,7 +96,7 @@ def test_reference_and_override_operations_exist_in_botocore():
 
 
 def test_public_aws_arns_detected():
-    from terraformizando.clouds.aws.discovery.engine import is_public_aws_arn
+    from infrascribe.clouds.aws.discovery.engine import is_public_aws_arn
 
     assert is_public_aws_arn("arn:aws:bedrock:us-east-1::foundation-model/x")
     assert is_public_aws_arn("arn:aws:ram::aws:permission/AWSRAMDefaultPermission")

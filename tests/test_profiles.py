@@ -1,7 +1,7 @@
 import pytest
 
-from terraformizando.clouds.aws.auth import ProfileKind, UnsupportedProfileError, get_profile, list_profiles
-from terraformizando.clouds.aws.auth.errors import ProfileNotFoundError
+from infrascribe.clouds.aws.auth import ProfileKind, UnsupportedProfileError, get_profile, list_profiles
+from infrascribe.clouds.aws.auth.errors import ProfileNotFoundError
 
 CONFIG = """
 [profile cliente-sso]
@@ -74,7 +74,7 @@ def test_region_read(profiles):
 
 
 def test_doctor_flags_sections_without_profile_prefix(tmp_path):
-    from terraformizando.doctor import ignored_config_sections
+    from infrascribe.doctor import ignored_config_sections
 
     cfg = tmp_path / "config"
     cfg.write_text("[default]\n[profile ok]\n[sso-session s]\n[cliente]\nregion=us-east-1\n[ outro ]\n")
@@ -84,7 +84,7 @@ def test_doctor_flags_sections_without_profile_prefix(tmp_path):
 def test_invalid_static_key_hint():
     from botocore.exceptions import ClientError
 
-    from terraformizando.clouds.aws.auth.connection import _auth_hint
+    from infrascribe.clouds.aws.auth.connection import _auth_hint
 
     exc = ClientError({"Error": {"Code": "InvalidClientTokenId", "Message": "x"}}, "GetCallerIdentity")
     assert "aws configure --profile p" in _auth_hint(exc, "p")

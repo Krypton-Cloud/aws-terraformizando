@@ -1,8 +1,8 @@
 import pytest
 
-from terraformizando.clouds.aws import diagram as aws_diagram
-from terraformizando.generate import diagram
-from terraformizando.generate.selection import build_selection
+from infrascribe.clouds.aws import diagram as aws_diagram
+from infrascribe.generate import diagram
+from infrascribe.generate.selection import build_selection
 from tests.tier1 import discovery
 
 pytestmark = pytest.mark.skipif(not diagram.graphviz_available(), reason="Graphviz (dot) não instalado")

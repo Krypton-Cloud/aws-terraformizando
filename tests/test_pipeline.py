@@ -8,10 +8,10 @@ from types import SimpleNamespace
 import pytest
 from typer.testing import CliRunner
 
-from terraformizando.cli import app as cli
-from terraformizando.generate.pipeline import run_generation
-from terraformizando.generate.selection import build_selection
-from terraformizando.inventory import store
+from infrascribe.cli import app as cli
+from infrascribe.generate.pipeline import run_generation
+from infrascribe.generate.selection import build_selection
+from infrascribe.inventory import store
 from tests.tier1 import FIXTURES, discovery
 
 

@@ -12,7 +12,9 @@ permissions:
   contents: read
 
 env:
-  IMAGE: ghcr.io/krypton-cloud/aws-terraformizando
+  IMAGE: ghcr.io/krypton-cloud/infrascribe
+  # Nuvem desta imagem (A-34: uma imagem por nuvem; tags X.Y.Z-<nuvem>, X.Y-<nuvem>, <nuvem>; latest = aws).
+  CLOUD: aws
 
 jobs:
   check:
@@ -27,7 +29,7 @@ jobs:
         run: |
           tag="${GITHUB_REF_NAME#v}"
           project=$(python3 -c "import tomllib;print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
-          package=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/terraformizando/__init__.py)
+          package=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/infrascribe/__init__.py)
           echo "tag=$tag pyproject=$project __version__=$package"
           test "$tag" = "$project" && test "$tag" = "$package"
           echo "version=$tag" >> "$GITHUB_OUTPUT"
@@ -59,28 +61,28 @@ jobs:
         uses: docker/build-push-action@v7.4.0
         with:
           context: .
-          target: runtime
+          target: runtime-${{ env.CLOUD }}
           load: true
-          tags: tfz:release
+          tags: iscribe:release
           build-args: |
-            TFZ_IMAGE_VERSION=${{ needs.check.outputs.version }}
-            TFZ_IMAGE_REVISION=${{ github.sha }}
+            ISCRIBE_IMAGE_VERSION=${{ needs.check.outputs.version }}
+            ISCRIBE_IMAGE_REVISION=${{ github.sha }}
           cache-from: type=gha,scope=${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
 
       - name: Smoke test (sem rede)
-        run: scripts/smoke-test-image tfz:release
+        run: scripts/smoke-test-image iscribe:release
 
       - name: Push por digest
         id: push
         uses: docker/build-push-action@v7.4.0
         with:
           context: .
-          target: runtime
+          target: runtime-${{ env.CLOUD }}
           platforms: linux/${{ matrix.arch }}
           build-args: |
-            TFZ_IMAGE_VERSION=${{ needs.check.outputs.version }}
-            TFZ_IMAGE_REVISION=${{ github.sha }}
+            ISCRIBE_IMAGE_VERSION=${{ needs.check.outputs.version }}
+            ISCRIBE_IMAGE_REVISION=${{ github.sha }}
           labels: |
             org.opencontainers.image.version=${{ needs.check.outputs.version }}
             org.opencontainers.image.revision=${{ github.sha }}
@@ -125,9 +127,10 @@ jobs:
         with:
           images: ${{ env.IMAGE }}
           tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=raw,value=latest
+            type=semver,pattern={{version}},suffix=-${{ env.CLOUD }}
+            type=semver,pattern={{major}}.{{minor}},suffix=-${{ env.CLOUD }}
+            type=raw,value=${{ env.CLOUD }}
+            type=raw,value=latest,enable=${{ env.CLOUD == 'aws' }}
       - name: Criar manifesto multi-arquitetura
         working-directory: /tmp/digests
         run: |

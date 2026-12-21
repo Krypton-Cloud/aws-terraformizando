@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from terraformizando.generate.selection import Selection
-from terraformizando.inventory.models import DEFAULT_CLOUD, DiscoveryMeta
+from infrascribe.generate.selection import Selection
+from infrascribe.inventory.models import DEFAULT_CLOUD, DiscoveryMeta
 
 OLD_META = {
     "tool_version": "0.2.0",

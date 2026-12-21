@@ -2,38 +2,38 @@
 
 A imagem oficial é o jeito recomendado de rodar a ferramenta (A-26). Ela traz tudo que a geração usa, em versões travadas, e a máquina de quem roda precisa só de **Docker** (ou outro runtime compatível) e das **credenciais em `~/.aws`**.
 
-Fora da imagem a ferramenta continua funcionando (`uv run tfz ...`), mas o resultado depende do que estiver instalado: versão do Terraform, do provider, presença do tflint e do Graphviz.
+Fora da imagem a ferramenta continua funcionando (`uv run iscribe ...`), mas o resultado depende do que estiver instalado: versão do Terraform, do provider, presença do tflint e do Graphviz.
 
 ## O que vem na imagem
 
 | Componente | Origem e verificação |
 |---|---|
-| Python 3.12 + aws-terraformizando | Imagem oficial `python:*-slim`; dependências exatas do `uv.lock` |
+| Python 3.12 + Infrascribe | Imagem oficial `python:*-slim`; dependências exatas do `uv.lock` |
 | Terraform | `releases.hashicorp.com`; `SHA256SUMS` com assinatura GPG da HashiCorp conferida pela impressão digital da chave |
 | Provider `hashicorp/aws` | Espelho local em `/opt/terraform/mirror` (só a arquitetura da imagem) e `.terraform.lock.hcl` de referência com hashes `h1:` de `linux_amd64`/`linux_arm64` e `zh:` de todas as plataformas publicadas |
 | tflint + plugin `tflint-ruleset-aws` | Binário conferido pelo `checksums.txt` da release; o plugin é instalado pelo `tflint --init`, que confere a assinatura |
 | Graphviz | Pacote do Debian (diagramas PNG/SVG) |
 | AWS CLI v2 | Instalador oficial (para `aws sso login`) |
 
-As versões estão em [`src/terraformizando/versions.toml`](../src/terraformizando/versions.toml), a fonte única (ver [07 - Versões](07-versoes.md)). O `Dockerfile` repete os valores nos `ARG`, e `tests/test_versions.py` falha se os dois divergirem.
+As versões estão em [`src/infrascribe/versions.toml`](../src/infrascribe/versions.toml), a fonte única (ver [07 - Versões](07-versoes.md)). O `Dockerfile` repete os valores nos `ARG`, e `tests/test_versions.py` falha se os dois divergirem.
 
 ### Comportamento dentro da imagem
 
 - **Sem download na geração.** O `terraform init` de cada contexto usa o espelho local (`/etc/terraformrc`), e o lock de referência é copiado para o contexto antes do init. A geração funciona sem acesso ao registry; a rede só é usada para falar com a AWS.
-- **Versões estritas.** `TFZ_STRICT_VERSIONS=1`: se o Terraform não for o de referência, a geração para. Fora da imagem a divergência vira só um aviso.
-- **Rastreabilidade.** O README gerado registra a versão da ferramenta, a tag e a revisão da imagem (`TFZ_IMAGE_VERSION` / `TFZ_IMAGE_REVISION`).
-- **Usuário sem privilégios** (`tfz`, uid 1000), diretório de trabalho e saída em `/output`.
+- **Versões estritas.** `ISCRIBE_STRICT_VERSIONS=1`: se o Terraform não for o de referência, a geração para. Fora da imagem a divergência vira só um aviso.
+- **Rastreabilidade.** O README gerado registra a versão da ferramenta, a tag e a revisão da imagem (`ISCRIBE_IMAGE_VERSION` / `ISCRIBE_IMAGE_REVISION`).
+- **Usuário sem privilégios** (`iscribe`, uid 1000), diretório de trabalho e saída em `/output`.
 
 ## Como usar
 
 ### Com o script (recomendado)
 
-[`scripts/tfz-docker`](../scripts/tfz-docker) monta `~/.aws` e `./output`, repassa as variáveis `TFZ_*` e, no Linux, roda com o seu usuário para a saída não mudar de dono.
+[`scripts/iscribe-docker`](../scripts/iscribe-docker) monta `~/.aws` e `./output`, repassa as variáveis `ISCRIBE_*` e, no Linux, roda com o seu usuário para a saída não mudar de dono.
 
 ```bash
-export TFZ_IMAGE=ghcr.io/krypton-cloud/aws-terraformizando:0.2.0   # fixe a versão
-scripts/tfz-docker doctor
-scripts/tfz-docker run          # fluxo interativo completo
+export ISCRIBE_IMAGE=ghcr.io/krypton-cloud/infrascribe:0.2.0-aws   # fixe a versão
+scripts/iscribe-docker doctor
+scripts/iscribe-docker run          # fluxo interativo completo
 ```
 
 ### Login SSO
@@ -41,7 +41,7 @@ scripts/tfz-docker run          # fluxo interativo completo
 O login pode ser feito no host (`aws sso login --profile cliente`) ou dentro da imagem, sem navegador no container:
 
 ```bash
-scripts/tfz-docker aws sso login --profile cliente --use-device-code
+scripts/iscribe-docker aws sso login --profile cliente --use-device-code
 ```
 
 O cache do token fica em `~/.aws/sso/cache` do host, montado no container.
@@ -50,15 +50,15 @@ O cache do token fica em `~/.aws/sso/cache` do host, montado no container.
 
 ```bash
 docker run --rm -it \
-  -v ~/.aws:/home/tfz/.aws \
+  -v ~/.aws:/home/iscribe/.aws \
   -v "$PWD/output:/output" \
-  ghcr.io/krypton-cloud/aws-terraformizando:0.2.0 \
+  ghcr.io/krypton-cloud/infrascribe:0.2.0-aws \
   run --non-interactive --profile cliente --expected-account-id 123456789012 \
       --regions us-east-1 --client-name "Empresa X" --operator-name "Fulano" \
       --selection all --yes
 ```
 
-- O primeiro argumento é o subcomando do `tfz` (`run`, `discover`, `generate`, `doctor`...). Qualquer outro comando da imagem também funciona (`aws`, `terraform`, `bash`).
+- O primeiro argumento é o subcomando do `iscribe` (`run`, `discover`, `generate`, `doctor`...). Qualquer outro comando da imagem também funciona (`aws`, `terraform`, `bash`).
 - `~/.aws` precisa ser gravável: o SSO atualiza o cache do token.
 - No Linux, acrescente `--user "$(id -u):$(id -g)"` para os arquivos gerados ficarem com o seu usuário.
 - A ferramenta continua somente leitura (A-05): a imagem não muda nada disso.
@@ -69,20 +69,20 @@ O código gerado traz o `.terraform.lock.hcl` com hashes de todas as plataformas
 
 ## Desenvolvimento
 
-O [devcontainer](../.devcontainer/devcontainer.json) usa o alvo `dev` do mesmo `Dockerfile`: mesmas ferramentas, mais `pytest` e `ruff`. Funciona no VS Code (Dev Containers) e no GitHub Codespaces. O venv fica em `/opt/tfz/dev-venv`, fora do repositório, o que também resolve o problema do `.pth` oculto em pastas sincronizadas (ver [08 - Desenvolvimento](08-desenvolvimento.md)).
+O [devcontainer](../.devcontainer/devcontainer.json) usa o alvo `dev` do mesmo `Dockerfile`: mesmas ferramentas, mais `pytest` e `ruff`. Funciona no VS Code (Dev Containers) e no GitHub Codespaces. O venv fica em `/opt/iscribe/dev-venv`, fora do repositório, o que também resolve o problema do `.pth` oculto em pastas sincronizadas (ver [08 - Desenvolvimento](08-desenvolvimento.md)).
 
 Sem editor, o mesmo ambiente:
 
 ```bash
-docker build --target dev -t tfz:dev .
-docker run --rm tfz:dev pytest -q
+docker build --target dev -t iscribe:dev .
+docker run --rm iscribe:dev pytest -q
 ```
 
 Construir a imagem de execução localmente:
 
 ```bash
-docker build --target runtime -t tfz:local .
-scripts/smoke-test-image tfz:local
+docker build --target runtime -t iscribe:local .
+scripts/smoke-test-image iscribe:local
 ```
 
 Alvos do `Dockerfile` (uma imagem por nuvem, A-34):
@@ -100,14 +100,14 @@ Alvos do `Dockerfile` (uma imagem por nuvem, A-34):
 - **Release** (`.github/workflows/release.yml`), numa tag `vX.Y.Z`:
   1. Confere que a tag, `pyproject.toml` e `__version__` têm a mesma versão.
   2. Constrói e testa cada arquitetura num runner nativo e publica por digest.
-  3. Junta as duas num manifesto com as tags `X.Y.Z`, `X.Y` e `latest` em `ghcr.io/krypton-cloud/aws-terraformizando`, com SBOM e proveniência.
+  3. Junta as duas num manifesto em `ghcr.io/krypton-cloud/infrascribe`, com as tags `X.Y.Z-aws`, `X.Y-aws`, `aws` e `latest` (uma imagem por nuvem, A-34; `latest` é a da AWS), com SBOM e proveniência.
   4. Assina o manifesto com cosign (keyless, identidade OIDC do workflow).
 
 Conferir a assinatura de uma imagem publicada:
 
 ```bash
-cosign verify ghcr.io/krypton-cloud/aws-terraformizando:0.2.0 \
-  --certificate-identity-regexp '^https://github.com/Krypton-Cloud/aws-terraformizando/\.github/workflows/release\.yml@refs/tags/v' \
+cosign verify ghcr.io/krypton-cloud/infrascribe:0.2.0-aws \
+  --certificate-identity-regexp '^https://github.com/Krypton-Cloud/(aws-terraformizando|infrascribe)/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
@@ -115,7 +115,7 @@ Na primeira publicação, confira nas configurações do pacote no GitHub (organ
 
 ## Atualizar uma versão
 
-1. Mude a versão em `src/terraformizando/versions.toml` **e** no `ARG` correspondente do `Dockerfile`.
-2. Rode a suíte na imagem: `docker build --target dev -t tfz:dev . && docker run --rm tfz:dev pytest -q`.
+1. Mude a versão em `src/infrascribe/versions.toml` **e** no `ARG` correspondente do `Dockerfile`.
+2. Rode a suíte na imagem: `docker build --target dev -t iscribe:dev . && docker run --rm iscribe:dev pytest -q`.
 3. Para o provider ou o Terraform: gere e valide numa conta de teste com a imagem nova (plan com `0 to add, 0 to change, 0 to destroy`). Versões novas do provider costumam mudar o que o `generate-config-out` escreve, e a autocorreção pode precisar de regras novas.
 4. Registre a linha no histórico de [07 - Versões](07-versoes.md), suba a versão do projeto e crie a tag.

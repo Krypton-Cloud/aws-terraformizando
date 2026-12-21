@@ -1,6 +1,6 @@
 # 10 - Cobertura de serviços
 
-> Gerado por `tfz catalog --markdown > docs/10-cobertura.md`. Não edite à mão:
+> Gerado por `iscribe catalog --markdown > docs/10-cobertura.md`. Não edite à mão:
 > `tests/test_matrix.py` falha se este arquivo divergir do catálogo.
 
 A cobertura tem duas camadas:

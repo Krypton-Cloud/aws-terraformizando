@@ -1,6 +1,6 @@
 # 03 - CLI
 
-Comando: `terraformizando` (atalho `tfz`).
+Comando: `iscribe` (Infrascribe). O nome antigo `tfz` continua funcionando nesta versão, com aviso, e sai na próxima. As variáveis de ambiente são `ISCRIBE_*`; as antigas `TFZ_*` continuam aceitas, e quando as duas existem vale a `ISCRIBE_*`.
 
 A ferramenta funciona em dois modos:
 
@@ -11,18 +11,18 @@ A ferramenta funciona em dois modos:
 
 | Comando | O que faz | Toca a AWS? | Disponível |
 |---|---|---|---|
-| `tfz run` | Pipeline completo: conexão → escopo → descoberta → relatório → seleção → confirmação → conversão → README/diagrama | Leitura* | ✅ Fase 2 |
-| `tfz connect` | Só valida perfil, SSO e identidade; mostra conta, alias e regiões habilitadas | Leitura | ✅ Fase 1 |
-| `tfz discover` | Conexão + escopo + descoberta + relatório de cobertura. Grava `discovery.json` e `coverage-report.md` | Leitura | ✅ Fase 1 |
-| `tfz generate` | Seleção, confirmação, geração e validação do código a partir de um `discovery.json` | Leitura* | ✅ Fase 2 (Tier 1) |
-| `tfz validate` | Reexecuta só a validação (fmt, validate, tflint, plan) num diretório de saída existente | Leitura* | ✅ Fase 2 |
-| `tfz report` | Reexibe o relatório de cobertura de uma execução anterior | Não | ✅ Fase 1 |
-| `tfz doctor` | Verifica pré-requisitos (Python, Terraform, tflint, Graphviz, AWS CLI, lock do provider) contra as versões de referência e diz se roda na imagem oficial | Não | ✅ Fase 1 |
-| `tfz catalog` | Cobertura de serviços: tipos do catálogo, recurso Terraform, escopo e se já converte (`--markdown` gera [10 - Cobertura](10-cobertura.md)) | Não | ✅ |
+| `iscribe run` | Pipeline completo: conexão → escopo → descoberta → relatório → seleção → confirmação → conversão → README/diagrama | Leitura* | ✅ Fase 2 |
+| `iscribe connect` | Só valida perfil, SSO e identidade; mostra conta, alias e regiões habilitadas | Leitura | ✅ Fase 1 |
+| `iscribe discover` | Conexão + escopo + descoberta + relatório de cobertura. Grava `discovery.json` e `coverage-report.md` | Leitura | ✅ Fase 1 |
+| `iscribe generate` | Seleção, confirmação, geração e validação do código a partir de um `discovery.json` | Leitura* | ✅ Fase 2 (Tier 1) |
+| `iscribe validate` | Reexecuta só a validação (fmt, validate, tflint, plan) num diretório de saída existente | Leitura* | ✅ Fase 2 |
+| `iscribe report` | Reexibe o relatório de cobertura de uma execução anterior | Não | ✅ Fase 1 |
+| `iscribe doctor` | Verifica pré-requisitos (Python, Terraform, tflint, Graphviz, AWS CLI, lock do provider) contra as versões de referência e diz se roda na imagem oficial | Não | ✅ Fase 1 |
+| `iscribe catalog` | Cobertura de serviços: tipos do catálogo, recurso Terraform, escopo e se já converte (`--markdown` gera [10 - Cobertura](10-cobertura.md)) | Não | ✅ |
 
 \* Lê a AWS por meio do `terraform plan` (A-13/A-14), usando o mesmo perfil. Nunca `apply`.
 
-## Fluxo interativo (`tfz run`)
+## Fluxo interativo (`iscribe run`)
 
 1. **Perfil** — lista os perfis do `~/.aws/config`; recusa perfis com `role_arn`. Se for SSO e o token estiver expirado, pede `aws sso login --profile <perfil>` e aguarda.
 2. **Identidade** — mostra conta, alias e ARN; pede confirmação de que é a conta certa.
@@ -43,21 +43,21 @@ A ferramenta funciona em dois modos:
 
 | Comando | Obrigatórios |
 |---|---|
-| `tfz connect` | `--profile` |
-| `tfz discover` | `--profile`, `--regions`, `--client-name`, `--operator-name`, `--output-dir` |
-| `tfz generate` | `--selection`, `--yes` (o perfil e a conta vêm do `discovery.json`) |
-| `tfz run` | todos da tabela abaixo |
+| `iscribe connect` | `--profile` |
+| `iscribe discover` | `--profile`, `--regions`, `--client-name`, `--operator-name`, `--output-dir` |
+| `iscribe generate` | `--selection`, `--yes` (o perfil e a conta vêm do `discovery.json`) |
+| `iscribe run` | todos da tabela abaixo |
 
 Cada flag também pode vir da variável de ambiente indicada.
 
 | Flag | Variável de ambiente | Descrição | Exemplo |
 |---|---|---|---|
-| `--profile` | `TFZ_PROFILE` | Perfil do `~/.aws/config` | `cliente-prod` |
-| `--regions` | `TFZ_REGIONS` | Regiões separadas por vírgula, ou `all` | `us-east-1,sa-east-1` |
-| `--client-name` | `TFZ_CLIENT_NAME` | Nome do cliente (proprietário da conta) | `"Empresa X Ltda"` |
-| `--operator-name` | `TFZ_OPERATOR_NAME` | Nome do operador | `"Paulo Frugis"` |
-| `--selection` | `TFZ_SELECTION` | `all` (todos os convertíveis) ou caminho de um `selection.json` | `all` |
-| `--output-dir` | `TFZ_OUTPUT_DIR` | Diretório de saída | `./output` |
+| `--profile` | `ISCRIBE_PROFILE` | Perfil do `~/.aws/config` | `cliente-prod` |
+| `--regions` | `ISCRIBE_REGIONS` | Regiões separadas por vírgula, ou `all` | `us-east-1,sa-east-1` |
+| `--client-name` | `ISCRIBE_CLIENT_NAME` | Nome do cliente (proprietário da conta) | `"Empresa X Ltda"` |
+| `--operator-name` | `ISCRIBE_OPERATOR_NAME` | Nome do operador | `"Paulo Frugis"` |
+| `--selection` | `ISCRIBE_SELECTION` | `all` (todos os convertíveis) ou caminho de um `selection.json` | `all` |
+| `--output-dir` | `ISCRIBE_OUTPUT_DIR` | Diretório de saída | `./output` |
 | `--yes` | — | Confirma a lista final sem perguntar (substitui a etapa 8) | — |
 
 ### Opcionais
@@ -65,7 +65,7 @@ Cada flag também pode vir da variável de ambiente indicada.
 | Flag | Padrão | Descrição |
 |---|---|---|
 | `--non-interactive` | desligado | Ativa o modo não interativo |
-| `--cloud` (`TFZ_CLOUD`) | `aws` | Nuvem de origem, em `connect`, `discover`, `run` e `catalog`. Hoje só `aws`; `azure` e `gcp` chegam nas fases M1–M4 ([11 - Multicloud](11-multicloud.md)). Outro valor termina com código `2` antes de qualquer chamada. `generate`, `report` e `validate` leem a nuvem da execução salva. `--profile` e `--expected-account-id` valem só para `aws` |
+| `--cloud` (`ISCRIBE_CLOUD`) | `aws` | Nuvem de origem, em `connect`, `discover`, `run` e `catalog`. Hoje só `aws`; `azure` e `gcp` chegam nas fases M1–M4 ([11 - Multicloud](11-multicloud.md)). Outro valor termina com código `2` antes de qualquer chamada. `generate`, `report` e `validate` leem a nuvem da execução salva. `--profile` e `--expected-account-id` valem só para `aws` |
 | `--expected-account-id` | — | Aborta se a conta do perfil for diferente (proteção contra perfil errado). **Recomendado** em automação |
 | `--include-services` / `--exclude-services` | todos | Filtra serviços (ex.: `ec2,s3`) |
 | `--include-tags` | — | Filtra por tag (`Env=prod`) |
@@ -76,7 +76,7 @@ Cada flag também pode vir da variável de ambiente indicada.
 ### Exemplo não interativo
 
 ```bash
-tfz run --non-interactive \
+iscribe run --non-interactive \
   --profile cliente-prod \
   --expected-account-id 123456789012 \
   --regions us-east-1,sa-east-1 \
@@ -90,31 +90,31 @@ tfz run --non-interactive \
 ### Exemplo de parâmetro faltando
 
 ```
-$ tfz run --non-interactive --profile cliente-prod
+$ iscribe run --non-interactive --profile cliente-prod
 Erro: parâmetros obrigatórios ausentes no modo não interativo:
-  --regions        (ou TFZ_REGIONS)
-  --client-name    (ou TFZ_CLIENT_NAME)
-  --operator-name  (ou TFZ_OPERATOR_NAME)
-  --selection      (ou TFZ_SELECTION)
-  --output-dir     (ou TFZ_OUTPUT_DIR)
+  --regions        (ou ISCRIBE_REGIONS)
+  --client-name    (ou ISCRIBE_CLIENT_NAME)
+  --operator-name  (ou ISCRIBE_OPERATOR_NAME)
+  --selection      (ou ISCRIBE_SELECTION)
+  --output-dir     (ou ISCRIBE_OUTPUT_DIR)
   --yes
 Nenhuma chamada à AWS foi feita.
 ```
 
-## `tfz generate`
+## `iscribe generate`
 
 ```bash
 # interativo: escolhe os tipos, mostra a lista final e pede confirmação
-tfz generate output/123456789012-exemplo/2026-12-05_101500
+iscribe generate output/123456789012-exemplo/2026-12-05_101500
 
 # não interativo
-tfz generate output/123456789012-exemplo/2026-12-05_101500 --non-interactive \
+iscribe generate output/123456789012-exemplo/2026-12-05_101500 --non-interactive \
   --selection aws_vpc,aws_subnet,aws_route_table --yes
 ```
 
 | Flag | Descrição |
 |---|---|
-| `--selection` (`TFZ_SELECTION`) | `all`, tipos Terraform separados por vírgula ou caminho de um `selection.json` salvo |
+| `--selection` (`ISCRIBE_SELECTION`) | `all`, tipos Terraform separados por vírgula ou caminho de um `selection.json` salvo |
 | `--yes` | Confirma a lista final sem perguntar |
 | `--contexts` | Só estes contextos (`global`, `us-east-1`...) |
 | `--vpc` | Só recursos destas VPCs |

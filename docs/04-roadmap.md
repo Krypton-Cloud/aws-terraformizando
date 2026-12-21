@@ -7,7 +7,7 @@ A **descoberta** cobre tudo que for listável desde a Fase 1. Os **tiers** defin
 | Fase | Entrega | Critério de pronto |
 |---|---|---|
 | **0 - Especificação** | Esta documentação | ✅ Concluída em 2026-11-09 (decisões A-01 a A-16) |
-| **1 - Fundação** ✅ | `tfz doctor`, `connect`, autenticação (perfil + SSO), escolha de regiões, motor de descoberta genérico, lista de bloqueio, deduplicação, relatório de cobertura, `discovery.json` | `tfz discover` lista a conta inteira sem nenhuma chamada fora da lista permitida |
+| **1 - Fundação** ✅ | `iscribe doctor`, `connect`, autenticação (perfil + SSO), escolha de regiões, motor de descoberta genérico, lista de bloqueio, deduplicação, relatório de cobertura, `discovery.json` | `iscribe discover` lista a conta inteira sem nenhuma chamada fora da lista permitida |
 | **2 - Seleção e geração base** ✅ | Seleção, confirmação final, `selection.json`, estrutura de saída, `imports.tf`, pipeline `generate-config-out` + pós-processamento, tfvars por região, validação completa com plan, README PT-BR, diagramas Mermaid + PNG/SVG | Execução ponta a ponta com o Tier 1 terminando em plan sem alterações |
 | **3+ - Tiers de conversores** | Um tier por entrega (tabela abaixo) | Cada tipo do tier com teste de conversão e validação com plan sem alterações (A-14) |
 
@@ -15,7 +15,7 @@ A **descoberta** cobre tudo que for listável desde a Fase 1. Os **tiers** defin
 
 | Item | Status |
 |---|---|
-| `tfz generate` / `tfz validate`, seleção, dependências, `selection.json` | ✅ |
+| `iscribe generate` / `iscribe validate`, seleção, dependências, `selection.json` | ✅ |
 | Estrutura de saída, `imports.tf`, `versions.tf`, `providers.tf`, `backend.tf` comentado | ✅ |
 | Pipeline `generate-config-out` + autocorreção + pós-processamento | ✅ |
 | Variáveis por região (zonas, CIDRs) e sensíveis | ✅ |
@@ -24,7 +24,7 @@ A **descoberta** cobre tudo que for listável desde a Fase 1. Os **tiers** defin
 | Conversores do Tier 1 | ✅ código e testes; validado com `terraform validate` real sobre saída de referência |
 | Plan sem alterações numa conta real | ✅ 2026-12-21, conta real de teste (us-east-1): 39 recursos de rede, `39 to import, 0 to add, 0 to change, 0 to destroy` |
 | Diagramas PNG/SVG (biblioteca `diagrams`) | ✅ visão geral por região + uma por VPC, SVG portátil |
-| `tfz run` (pipeline completo num comando) | ✅ |
+| `iscribe run` (pipeline completo num comando) | ✅ |
 | Imagem oficial: ambiente reproduzível, provider travado, tflint e Graphviz sempre presentes (A-26, A-27, [09](09-container.md)) | ✅ 2026-12-21; plan sem alterações na conta real dentro da imagem |
 
 ## Tiers de conversores

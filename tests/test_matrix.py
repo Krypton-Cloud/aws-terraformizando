@@ -7,11 +7,11 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
-from terraformizando.cli.app import app
-from terraformizando.clouds.aws import rules as aws_rules
-from terraformizando.clouds.aws.discovery.catalog import load_catalog
-from terraformizando.clouds.aws.rules import DERIVED_TYPES
-from terraformizando.inventory import matrix
+from infrascribe.cli.app import app
+from infrascribe.clouds.aws import rules as aws_rules
+from infrascribe.clouds.aws.discovery.catalog import load_catalog
+from infrascribe.clouds.aws.rules import DERIVED_TYPES
+from infrascribe.inventory import matrix
 
 DOC = Path(__file__).resolve().parents[1] / "docs" / "10-cobertura.md"
 

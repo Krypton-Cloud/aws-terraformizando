@@ -11,14 +11,14 @@ body:
     id: version
     attributes:
       label: Versão / Version
-      description: "`uv run tfz --version`"
+      description: "`uv run iscribe --version`"
     validations:
       required: true
   - type: input
     id: command
     attributes:
       label: Comando / Command
-      placeholder: "tfz discover --regions us-east-1"
+      placeholder: "iscribe discover --regions us-east-1"
     validations:
       required: true
   - type: textarea

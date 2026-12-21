@@ -3,7 +3,7 @@
 ## Visão geral dos componentes
 
 ```
-src/terraformizando/
+src/infrascribe/
 ├── cli/
 │   ├── app.py          # Typer: comandos doctor, connect, discover, report
 │   └── params.py       # parâmetros mínimos obrigatórios, códigos de saída, regiões
@@ -62,7 +62,7 @@ Para cumprir "listar TODOS os recursos" sem AWS Config / Resource Explorer, a de
    - não está na lista de bloqueio.
    Usa paginadores quando existirem. Tudo que retornar vira um item bruto no inventário.
 
-2. **Catálogo de tipos (precisão).** Arquivos `src/terraformizando/catalog/<serviço>.yaml`. Arquivos YAML por serviço que dizem, para cada tipo de recurso:
+2. **Catálogo de tipos (precisão).** Arquivos `src/infrascribe/clouds/aws/catalog/<serviço>.yaml`. Arquivos YAML por serviço que dizem, para cada tipo de recurso:
    - qual operação lista o tipo (inclusive listagens dependentes, ex.: `ListTargetsByRule` precisa do nome da regra);
    - qual campo é o identificador e como montar o ARN;
    - se o tipo é **global** ou **regional**;

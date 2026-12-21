@@ -12,7 +12,7 @@ A identidade usada pelo operador (usuário do perfil ou **permission set** do IA
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "TerraformizandoDenyDataAndSecrets",
+      "Sid": "InfrascribeDenyDataAndSecrets",
       "Effect": "Deny",
       "Action": [
         "s3:GetObject",
@@ -48,7 +48,7 @@ A identidade usada pelo operador (usuário do perfil ou **permission set** do IA
 
 - Faz somente chamadas de leitura; a lista permitida é código versionado e testado ([02 - Arquitetura](02-arquitetura.md#chamadas-bloqueadas)).
 - Falta de permissão não interrompe a execução: o item aparece como 🔒 **Sem permissão** no relatório, para o operador saber o que pode ter ficado de fora.
-- `tfz connect` faz um teste de amostra e avisa antes da descoberta se as permissões parecem insuficientes.
+- `iscribe connect` faz um teste de amostra e avisa antes da descoberta se as permissões parecem insuficientes.
 
 ## Fora de escopo
 

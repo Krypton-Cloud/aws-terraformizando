@@ -5,8 +5,8 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from pathlib import Path
 
-from terraformizando.inventory.coverage import classify_all
-from terraformizando.inventory.models import DiscoveryMeta, DiscoveryResult, InventoryItem, ItemSource
+from infrascribe.inventory.coverage import classify_all
+from infrascribe.inventory.models import DiscoveryMeta, DiscoveryResult, InventoryItem, ItemSource
 
 FIXTURES = Path(__file__).parent / "fixtures"
 ACCOUNT = "123456789012"

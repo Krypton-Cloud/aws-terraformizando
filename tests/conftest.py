@@ -3,8 +3,8 @@ import os
 import boto3
 import pytest
 
-from terraformizando.clouds.aws import BOTO_CONFIG
-from terraformizando.clouds.aws.guard import install_read_only_guard
+from infrascribe.clouds.aws import BOTO_CONFIG
+from infrascribe.clouds.aws.guard import install_read_only_guard
 
 
 @pytest.fixture(autouse=True)
@@ -24,8 +24,9 @@ def isolated_aws(tmp_path, monkeypatch):
         "AWS_DEFAULT_PROFILE",
     ):
         monkeypatch.delenv(var, raising=False)
-    # Nem variáveis do tfz vindas do ambiente (a imagem oficial define TFZ_OUTPUT_DIR, TFZ_STRICT_VERSIONS...).
-    for var in [v for v in os.environ if v.startswith("TFZ_")]:
+    # Nem variáveis da ferramenta vindas do ambiente (a imagem oficial define ISCRIBE_OUTPUT_DIR,
+    # ISCRIBE_STRICT_VERSIONS...), nem as antigas TFZ_*, que continuam aceitas.
+    for var in [v for v in os.environ if v.startswith(("ISCRIBE_", "TFZ_"))]:
         monkeypatch.delenv(var)
     return config, creds
 

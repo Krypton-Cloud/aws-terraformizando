@@ -1,8 +1,8 @@
-from terraformizando.clouds.aws.discovery.catalog import load_catalog
-from terraformizando.clouds.aws.discovery.engine import DiscoveryEngine
-from terraformizando.clouds.aws.policy import deny_reason
-from terraformizando.inventory.coverage import classify, summarize
-from terraformizando.inventory.models import (
+from infrascribe.clouds.aws.discovery.catalog import load_catalog
+from infrascribe.clouds.aws.discovery.engine import DiscoveryEngine
+from infrascribe.clouds.aws.policy import deny_reason
+from infrascribe.inventory.coverage import classify, summarize
+from infrascribe.inventory.models import (
     CallOutcome,
     DiscoveryMeta,
     DiscoveryResult,

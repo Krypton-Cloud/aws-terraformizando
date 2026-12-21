@@ -1,7 +1,7 @@
 import botocore.session
 import pytest
 
-from terraformizando.clouds.aws.discovery.catalog import load_catalog
+from infrascribe.clouds.aws.discovery.catalog import load_catalog
 
 CATALOG = load_catalog()
 BOTOCORE = botocore.session.get_session()
@@ -9,7 +9,7 @@ BOTOCORE = botocore.session.get_session()
 
 @pytest.mark.parametrize("entry", CATALOG.entries, ids=lambda e: e.qualified_type)
 def test_operation_exists_and_is_read_only(entry):
-    from terraformizando.clouds.aws.policy import deny_reason
+    from infrascribe.clouds.aws.policy import deny_reason
 
     model = BOTOCORE.get_service_model(entry.service)
     assert entry.operation in model.operation_names
