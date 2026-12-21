@@ -1,0 +1,35 @@
+# Fonte única das versões de referência (docs/07-versoes.md).
+#
+# Lida pelo pacote (código gerado, `tfz doctor`, checagem de versões, README gerado) e espelhada
+# nos ARG do Dockerfile. `tests/test_versions.py` falha se os dois divergirem.
+#
+# Atualizar uma versão (ex.: provider): mudar aqui e no Dockerfile, rodar a suíte, gerar e validar
+# numa conta de teste (plan sem alterações) e só então publicar uma imagem nova (docs/09-container.md).
+
+[terraform]
+version = "1.17.3"
+# `required_version` do código gerado: o mínimo com que o código foi validado.
+minimum = "1.17.1"
+
+[provider.aws]
+source = "hashicorp/aws"
+# Versão exata: o `generate-config-out` muda entre versões do provider (ex.: 6.7x passou a gerar `id`),
+# então o código gerado e o lock ficam presos na versão validada.
+version = "6.75.0"
+
+[tflint]
+version = "0.66.0"
+ruleset_aws = "0.50.0"
+
+[aws_cli]
+version = "2.44.5"
+
+[image]
+python = "python:3.12.16-slim-trixie"
+uv = "0.14.0"
+name = "ghcr.io/krypton-cloud/aws-terraformizando"
+
+[lock]
+# Plataformas com hash `h1:` no .terraform.lock.hcl gerado (as da imagem). As demais recebem os
+# hashes `zh:` do registry, que bastam para `terraform init` em macOS e Windows.
+platforms = ["linux_amd64", "linux_arm64"]

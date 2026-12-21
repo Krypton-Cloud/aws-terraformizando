@@ -1,0 +1,40 @@
+#!/bin/sh
+# Roda o tfz na imagem oficial, sem instalar nada além do Docker (docs/09-container.md).
+#
+#   scripts/tfz-docker run --profile cliente --regions us-east-1
+#   scripts/tfz-docker aws sso login --profile cliente --use-device-code
+#
+# Variáveis:
+#   TFZ_IMAGE        imagem a usar (fixe a versão para resultados reproduzíveis)
+#   TFZ_HOST_OUTPUT  diretório de saída no host (padrão: ./output)
+#   TFZ_*            demais variáveis do tfz (TFZ_PROFILE, TFZ_REGIONS...) são repassadas
+set -eu
+
+IMAGE="${TFZ_IMAGE:-ghcr.io/krypton-cloud/aws-terraformizando:latest}"
+OUTPUT="${TFZ_HOST_OUTPUT:-$PWD/output}"
+mkdir -p "$OUTPUT" "$HOME/.aws"
+
+set -- --rm -i \
+  -v "$HOME/.aws:/home/tfz/.aws" \
+  -v "$OUTPUT:/output" \
+  "$IMAGE" "$@"
+
+# Terminal interativo só quando houver um (CI e pipes não têm).
+if [ -t 0 ] && [ -t 1 ]; then
+  set -- -t "$@"
+fi
+
+# No Linux, roda com o usuário do host para a saída não ficar com outro dono.
+if [ "$(uname -s)" = "Linux" ]; then
+  set -- --user "$(id -u):$(id -g)" "$@"
+fi
+
+# Repassa TFZ_* (menos as do próprio script e as que a imagem define).
+for name in $(env | sed -n 's/^\(TFZ_[A-Z_]*\)=.*/\1/p'); do
+  case "$name" in
+    TFZ_IMAGE|TFZ_HOST_OUTPUT|TFZ_OUTPUT_DIR|TFZ_IMAGE_VERSION|TFZ_IMAGE_REVISION|TFZ_TERRAFORM_LOCK_FILE|TFZ_STRICT_VERSIONS) ;;
+    *) set -- -e "$name" "$@" ;;
+  esac
+done
+
+exec docker run "$@"

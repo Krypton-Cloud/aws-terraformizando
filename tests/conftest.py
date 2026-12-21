@@ -1,3 +1,5 @@
+import os
+
 import boto3
 import pytest
 
@@ -22,6 +24,9 @@ def isolated_aws(tmp_path, monkeypatch):
         "AWS_DEFAULT_PROFILE",
     ):
         monkeypatch.delenv(var, raising=False)
+    # Nem variáveis do tfz vindas do ambiente (a imagem oficial define TFZ_OUTPUT_DIR, TFZ_STRICT_VERSIONS...).
+    for var in [v for v in os.environ if v.startswith("TFZ_")]:
+        monkeypatch.delenv(var)
     return config, creds
 
 

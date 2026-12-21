@@ -7,11 +7,22 @@
 
 CLI interativa (com modo não interativo via flags) que **lê** uma conta AWS existente e gera código **Terraform** confiável e gerenciável a partir do ambiente real, com documentação e diagrama da infraestrutura.
 
-> **Status:** Fase 1 (descoberta e relatório de cobertura) concluída. Fase 2 em andamento: o **Tier 1 (rede)** já gera
-> código Terraform com `tfz generate` (imports, pós-processamento, variáveis por região, validação e README com diagrama).
+> **Status:** Fases 1 e 2 concluídas: o **Tier 1 (rede)** gera código Terraform validado com plan sem alterações
+> (imports, pós-processamento, variáveis por região, README e diagramas PNG/SVG).
 > A documentação em `docs/` é a fonte de verdade do projeto.
 
 ## Início rápido
+
+Com a **imagem oficial** (recomendado): só precisa de Docker e do seu `~/.aws`. Terraform, provider, tflint, Graphviz e AWS CLI
+vêm na imagem, em versões travadas ([09 - Imagem oficial](docs/09-container.md)).
+
+```bash
+export TFZ_IMAGE=ghcr.io/krypton-cloud/aws-terraformizando:0.2.0
+scripts/tfz-docker aws sso login --profile cliente --use-device-code   # ou aws sso login no host
+scripts/tfz-docker run                                                # descoberta + geração + validação
+```
+
+Sem container, com `uv` (o resultado depende das versões instaladas; `tfz doctor` avisa):
 
 ```bash
 uv sync
@@ -51,6 +62,7 @@ uv run tfz discover --non-interactive \
 | [06 - Permissões IAM](docs/06-permissoes-iam.md) | Permissões mínimas de leitura exigidas do cliente |
 | [07 - Versões](docs/07-versoes.md) | Versões de Terraform, provider e Python de referência |
 | [08 - Desenvolvimento](docs/08-desenvolvimento.md) | Testes, estrutura do código, como adicionar tipos ao catálogo |
+| [09 - Imagem oficial](docs/09-container.md) | Ambiente de referência em container, devcontainer, CI e publicação |
 
 ## Stack
 

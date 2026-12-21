@@ -29,6 +29,8 @@
 | A-23 | 2026-12-05 | (era D-06) State local por padrão; `backend.tf` com exemplo S3 + `use_lockfile` comentado. A ferramenta não cria bucket. |
 | A-24 | 2026-12-05 | (era D-11) `--git-init` opcional faz `git init` + commit inicial na saída. |
 | A-25 | 2026-12-05 | (era D-12) Valores sensíveis viram variáveis `sensitive` com `default = null` e ficam comentados no tfvars. |
+| A-26 | 2026-12-21 | A imagem oficial (`ghcr.io/krypton-cloud/aws-terraformizando`) é o ambiente de referência: Python, Terraform, provider AWS (espelho local + lock), tflint com plugin AWS, Graphviz e AWS CLI em versões travadas e verificadas. Do host só vêm o Docker e o `~/.aws`. O devcontainer e o CI usam a mesma imagem. Ver [09 - Imagem oficial](09-container.md). |
+| A-27 | 2026-12-21 | Versões numa fonte única (`versions.toml`) e provider AWS em **versão exata** no código gerado (substitui o `~>` de A-03): o código que o `generate-config-out` escreve muda entre versões do provider. Atualizar é um processo explícito: suíte + plan sem alterações numa conta de teste antes de publicar a imagem. |
 
 ## Pendências
 

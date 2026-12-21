@@ -2,10 +2,22 @@
 
 from __future__ import annotations
 
+import logging
+import os
+import shutil
 from pathlib import Path
 
 from terraformizando.generate.selection import SelectionEntry
-from terraformizando.generate.versions import AWS_PROVIDER_CONSTRAINT, TERRAFORM_MIN_VERSION
+from terraformizando.generate.versions import (
+    AWS_PROVIDER_CONSTRAINT,
+    AWS_PROVIDER_SOURCE,
+    ENV_LOCK_FILE,
+    TERRAFORM_MIN_VERSION,
+    TFLINT_RULESET_AWS_VERSION,
+)
+
+log = logging.getLogger(__name__)
+LOCK_FILE = ".terraform.lock.hcl"
 
 GLOBAL_REGION = "us-east-1"
 
@@ -14,7 +26,7 @@ VERSIONS_TF = f"""terraform {{
 
   required_providers {{
     aws = {{
-      source  = "hashicorp/aws"
+      source  = "{AWS_PROVIDER_SOURCE}"
       version = "{AWS_PROVIDER_CONSTRAINT}"
     }}
   }}
@@ -38,6 +50,15 @@ BACKEND_TF = """# State local por padrão. Para usar S3 com lock nativo, descome
 #     use_lockfile = true
 #   }
 # }
+"""
+
+TFLINT_HCL = f"""# Regras do tflint usadas na validação (A-14). O plugin AWS valida valores (tipos de instância,
+# regiões...). Na imagem oficial ele já vem instalado; fora dela, `tflint --init` o baixa.
+plugin "aws" {{
+  enabled = true
+  version = "{TFLINT_RULESET_AWS_VERSION}"
+  source  = "github.com/terraform-linters/tflint-ruleset-aws"
+}}
 """
 
 GITIGNORE = """.terraform/
@@ -98,3 +119,22 @@ def write_scaffold(directory: Path, context: str, entries: list[SelectionEntry],
         encoding="utf-8",
     )
     (directory / tfvars_name(context)).write_text(f"region = {hcl_string(region)}\n", encoding="utf-8")
+    (directory / ".tflint.hcl").write_text(TFLINT_HCL, encoding="utf-8")
+    install_lock_file(directory)
+
+
+def install_lock_file(directory: Path) -> bool:
+    """Copia o ``.terraform.lock.hcl`` de referência (imagem oficial) antes do ``terraform init``.
+
+    O lock fixa o provider na versão validada com hashes de todas as plataformas: o ``init`` não
+    escolhe outra versão e o código gerado roda igual em Linux, macOS e Windows.
+    """
+    template = os.environ.get(ENV_LOCK_FILE)
+    if not template:
+        return False
+    source = Path(template)
+    if not source.is_file():
+        log.warning("%s aponta para %s, que não existe; o init vai resolver o provider sozinho.", ENV_LOCK_FILE, source)
+        return False
+    shutil.copyfile(source, directory / LOCK_FILE)
+    return True
