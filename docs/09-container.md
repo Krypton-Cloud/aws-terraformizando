@@ -85,6 +85,15 @@ docker build --target runtime -t tfz:local .
 scripts/smoke-test-image tfz:local
 ```
 
+Alvos do `Dockerfile` (uma imagem por nuvem, A-34):
+
+| Alvo | Conteúdo |
+|---|---|
+| `runtime-base` | Ferramentas comuns: Python, a aplicação, Terraform, tflint, Graphviz. Não é publicado |
+| `runtime-aws` | `runtime-base` + provider AWS (espelho e lock), plugin AWS do tflint e AWS CLI |
+| `runtime` | Alias de `runtime-aws`; é o padrão do `docker build` e o que o CI e a release usam |
+| `dev` | `runtime` + dependências de desenvolvimento, código-fonte e testes |
+
 ## CI e publicação
 
 - **CI** (`.github/workflows/ci.yml`): além da suíte no runner, constrói a imagem em `amd64` e `arm64` (runners nativos), roda ruff e pytest **dentro** dela (os testes de diagrama não são pulados) e o [smoke test](../scripts/smoke-test-image): versões, `terraform init` e `tflint` com `--network none`.

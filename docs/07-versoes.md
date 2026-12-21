@@ -2,7 +2,7 @@
 
 Regra do projeto (A-03): a documentação registra a **versão mais atual** do Terraform e do provider AWS na data de cada versão do projeto.
 
-**Fonte única:** [`src/terraformizando/versions.toml`](../src/terraformizando/versions.toml) (A-27). Dele leem o código gerado, o `tfz doctor`, a checagem de versões da geração e o README gerado. O `Dockerfile` repete os valores nos `ARG` e `tests/test_versions.py` falha se divergirem. O processo de atualização está em [09 - Imagem oficial](09-container.md#atualizar-uma-versão).
+**Fonte única:** [`src/terraformizando/versions.toml`](../src/terraformizando/versions.toml) (A-27). Dele leem o código gerado, o `tfz doctor`, a checagem de versões da geração e o README gerado. O `Dockerfile` repete os valores nos `ARG` e `tests/test_versions.py` falha se divergirem. Cada nuvem tem a sua tabela `[provider.<nuvem>]` (provider Terraform, plugin do tflint e CLI da imagem); hoje só existe `[provider.aws]`, e `azurerm` e `google` entram com as mesmas chaves (fases M1 e M3). O processo de atualização está em [09 - Imagem oficial](09-container.md#atualizar-uma-versão).
 
 ## Versões atuais
 

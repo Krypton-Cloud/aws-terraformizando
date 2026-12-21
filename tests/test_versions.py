@@ -80,3 +80,12 @@ def test_strict_mode_blocks_other_terraform(tmp_path: Path, monkeypatch: pytest.
     monkeypatch.setenv(versions.ENV_STRICT, "1")
     with pytest.raises(pipeline.TerraformVersionMismatch):
         pipeline.run_generation(tmp_path, selection=None, result=None, profile=None)  # type: ignore[arg-type]
+
+
+def test_dockerfile_has_one_runtime_per_cloud() -> None:
+    """A-34: uma imagem por nuvem; ``runtime`` continua sendo o alvo padrão (hoje, a AWS)."""
+    text = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    stages = {name: base for base, name in re.findall(r"^FROM (\S+) AS (\S+)$", text, flags=re.MULTILINE)}
+    for cloud in versions.PROVIDERS:
+        assert f"runtime-{cloud}" in stages, f"Dockerfile sem o alvo runtime-{cloud}"
+    assert stages["runtime"] == "runtime-aws"

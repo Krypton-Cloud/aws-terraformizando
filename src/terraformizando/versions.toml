@@ -11,18 +11,20 @@ version = "1.17.3"
 # `required_version` do código gerado: o mínimo com que o código foi validado.
 minimum = "1.17.1"
 
+[tflint]
+version = "0.66.0"
+
+# Uma tabela por nuvem (A-34: uma imagem por nuvem). `azurerm` e `google` entram aqui nas fases M1 e M3,
+# com as mesmas chaves.
 [provider.aws]
 source = "hashicorp/aws"
 # Versão exata: o `generate-config-out` muda entre versões do provider (ex.: 6.7x passou a gerar `id`),
 # então o código gerado e o lock ficam presos na versão validada.
 version = "6.75.0"
-
-[tflint]
-version = "0.66.0"
-ruleset_aws = "0.50.0"
-
-[aws_cli]
-version = "2.44.5"
+# Plugin do tflint para este provider (github.com/terraform-linters/tflint-ruleset-aws).
+tflint_ruleset = "0.50.0"
+# CLI da nuvem na imagem (login SSO dentro do container).
+cli = "2.44.5"
 
 [image]
 python = "python:3.12.16-slim-trixie"

@@ -13,13 +13,10 @@ from terraformizando.cloud import CloudRules, TerraformProvider
 from terraformizando.clouds.aws import diagram
 from terraformizando.generate.naming import NameRegistry, short_id
 from terraformizando.generate.selection import Origin, SelectionEntry
-from terraformizando.generate.versions import (
-    AWS_PROVIDER_CONSTRAINT,
-    AWS_PROVIDER_SOURCE,
-    TFLINT_RULESET_AWS_VERSION,
-)
+from terraformizando.generate.versions import provider
 from terraformizando.inventory.models import InventoryItem
 
+VERSIONS = provider("aws")
 GLOBAL_REGION = "us-east-1"
 
 _VPC_TYPES = ("aws_vpc", "aws_default_vpc")
@@ -191,7 +188,7 @@ TFLINT_HCL = f"""# Regras do tflint usadas na validação (A-14). O plugin AWS v
 # regiões...). Na imagem oficial ele já vem instalado; fora dela, `tflint --init` o baixa.
 plugin "aws" {{
   enabled = true
-  version = "{TFLINT_RULESET_AWS_VERSION}"
+  version = "{VERSIONS.tflint_ruleset}"
   source  = "github.com/terraform-linters/tflint-ruleset-aws"
 }}
 """
@@ -204,8 +201,8 @@ RULES = CloudRules(
     region_description="Região AWS deste contexto.",
     terraform=TerraformProvider(
         local_name="aws",
-        source=AWS_PROVIDER_SOURCE,
-        version=AWS_PROVIDER_CONSTRAINT,
+        source=VERSIONS.source,
+        version=VERSIONS.constraint,
         providers_tf=PROVIDERS_TF,
         backend_tf=BACKEND_TF,
         tflint_hcl=TFLINT_HCL,

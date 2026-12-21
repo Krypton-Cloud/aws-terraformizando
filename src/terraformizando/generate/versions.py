@@ -9,17 +9,51 @@ from importlib.resources import files
 
 _DATA = tomllib.loads(files("terraformizando").joinpath("versions.toml").read_text(encoding="utf-8"))
 
+
+@dataclass(frozen=True)
+class ProviderVersions:
+    """Versões travadas de uma nuvem: provider Terraform, plugin do tflint e CLI da imagem."""
+
+    cloud: str
+    source: str
+    version: str
+    tflint_ruleset: str
+    cli: str
+
+    @property
+    def constraint(self) -> str:
+        """Restrição escrita no código gerado: a versão exata validada (ver versions.toml)."""
+        return self.version
+
+
+PROVIDERS: dict[str, ProviderVersions] = {
+    cloud: ProviderVersions(
+        cloud=cloud,
+        source=data["source"],
+        version=data["version"],
+        tflint_ruleset=data["tflint_ruleset"],
+        cli=data["cli"],
+    )
+    for cloud, data in _DATA["provider"].items()
+}
+
+
+def provider(cloud: str) -> ProviderVersions:
+    return PROVIDERS[cloud]
+
+
 TERRAFORM_VERSION: str = _DATA["terraform"]["version"]
 TERRAFORM_MIN_VERSION: str = _DATA["terraform"]["minimum"]
-AWS_PROVIDER_SOURCE: str = _DATA["provider"]["aws"]["source"]
-AWS_PROVIDER_VERSION: str = _DATA["provider"]["aws"]["version"]
-#: Restrição escrita no código gerado: a versão exata validada (ver versions.toml).
-AWS_PROVIDER_CONSTRAINT = AWS_PROVIDER_VERSION
 TFLINT_VERSION: str = _DATA["tflint"]["version"]
-TFLINT_RULESET_AWS_VERSION: str = _DATA["tflint"]["ruleset_aws"]
-AWS_CLI_VERSION: str = _DATA["aws_cli"]["version"]
 IMAGE_NAME: str = _DATA["image"]["name"]
 LOCK_PLATFORMS: list[str] = list(_DATA["lock"]["platforms"])
+
+# Atalhos da AWS, usados pelo `tfz doctor` e pelo teste do Dockerfile.
+AWS_PROVIDER_SOURCE: str = PROVIDERS["aws"].source
+AWS_PROVIDER_VERSION: str = PROVIDERS["aws"].version
+AWS_PROVIDER_CONSTRAINT: str = PROVIDERS["aws"].constraint
+TFLINT_RULESET_AWS_VERSION: str = PROVIDERS["aws"].tflint_ruleset
+AWS_CLI_VERSION: str = PROVIDERS["aws"].cli
 
 #: Variáveis definidas pela imagem oficial (Dockerfile).
 ENV_STRICT = "TFZ_STRICT_VERSIONS"

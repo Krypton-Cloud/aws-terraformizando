@@ -6,6 +6,12 @@
 # (espelho local + lock com hashes de todas as plataformas), tflint + plugin AWS, Graphviz e AWS CLI.
 # A máquina de quem roda precisa só de Docker e das credenciais em ~/.aws.
 #
+# Uma imagem por nuvem (A-34). Alvos:
+#   runtime-base  ferramentas comuns (Terraform, tflint, Graphviz, a aplicação); não é publicado
+#   runtime-aws   + provider AWS, plugin AWS do tflint e AWS CLI
+#   runtime       alias de runtime-aws (padrão do `docker build`)
+#   dev           runtime + dependências de desenvolvimento e o código-fonte (CI e devcontainer)
+#
 # As versões espelham src/terraformizando/versions.toml; tests/test_versions.py falha se divergirem.
 
 ARG PYTHON_IMAGE=python:3.12.16-slim-trixie
@@ -17,10 +23,7 @@ FROM ghcr.io/astral-sh/uv:${UV_VERSION} AS uv
 FROM ${PYTHON_IMAGE} AS tools
 ARG TARGETARCH
 ARG TERRAFORM_VERSION=1.17.3
-ARG AWS_PROVIDER_VERSION=6.75.0
 ARG TFLINT_VERSION=0.66.0
-ARG TFLINT_RULESET_AWS_VERSION=0.50.0
-ARG AWS_CLI_VERSION=2.44.5
 # Chave de assinatura de releases da HashiCorp (https://www.hashicorp.com/security).
 ARG HASHICORP_GPG_FINGERPRINT=C874011F0AB405110D02105534365D9472D7468F
 
@@ -45,6 +48,23 @@ RUN set -eux; \
     unzip -q "${zip}" terraform -d /usr/local/bin; \
     terraform version
 
+# tflint: conferido contra o checksums.txt da release.
+RUN set -eux; \
+    base="https://github.com/terraform-linters/tflint/releases/download/v${TFLINT_VERSION}"; \
+    zip="tflint_linux_${TARGETARCH}.zip"; \
+    curl -fsSLO "${base}/${zip}"; \
+    curl -fsSLO "${base}/checksums.txt"; \
+    grep " ${zip}\$" checksums.txt | sha256sum -c -; \
+    unzip -q "${zip}" tflint -d /usr/local/bin; \
+    tflint --version
+
+# ------------------------------------------------------------------ ferramentas da AWS
+FROM tools AS tools-aws
+ARG TARGETARCH
+ARG AWS_PROVIDER_VERSION=6.75.0
+ARG TFLINT_RULESET_AWS_VERSION=0.50.0
+ARG AWS_CLI_VERSION=2.44.5
+
 # Provider AWS: espelho local (só a plataforma da imagem) e lock de referência com hashes h1
 # das plataformas da imagem + zh de todas as plataformas publicadas (macOS, Windows...).
 COPY docker/provider/versions.tf /build/provider/versions.tf
@@ -56,16 +76,6 @@ RUN set -eux; \
     mkdir -p /opt/terraform/lock; \
     cp .terraform.lock.hcl /opt/terraform/lock/.terraform.lock.hcl; \
     grep -q "version     = \"${AWS_PROVIDER_VERSION}\"" /opt/terraform/lock/.terraform.lock.hcl
-
-# tflint: conferido contra o checksums.txt da release.
-RUN set -eux; \
-    base="https://github.com/terraform-linters/tflint/releases/download/v${TFLINT_VERSION}"; \
-    zip="tflint_linux_${TARGETARCH}.zip"; \
-    curl -fsSLO "${base}/${zip}"; \
-    curl -fsSLO "${base}/checksums.txt"; \
-    grep " ${zip}\$" checksums.txt | sha256sum -c -; \
-    unzip -q "${zip}" tflint -d /usr/local/bin; \
-    tflint --version
 
 # Plugin AWS do tflint: o próprio tflint confere a assinatura do plugin no --init.
 COPY docker/tflint/.tflint.hcl /build/tflint/.tflint.hcl
@@ -93,8 +103,37 @@ RUN uv sync --locked --no-dev --no-install-project
 COPY src ./src
 RUN uv sync --locked --no-dev --no-editable
 
-# ------------------------------------------------------------------ runtime
-FROM ${PYTHON_IMAGE} AS runtime
+# ------------------------------------------------------------------ runtime comum
+FROM ${PYTHON_IMAGE} AS runtime-base
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates git graphviz less \
+ && rm -rf /var/lib/apt/lists/*
+
+COPY --from=tools /usr/local/bin/terraform /usr/local/bin/tflint /usr/local/bin/
+COPY --from=app /opt/tfz/venv /opt/tfz/venv
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+
+ENV PATH="/opt/tfz/venv/bin:${PATH}" \
+    TF_IN_AUTOMATION=1 \
+    CHECKPOINT_DISABLE=1 \
+    TFLINT_PLUGIN_DIR=/opt/tflint/plugins \
+    TFZ_STRICT_VERSIONS=1 \
+    TFZ_OUTPUT_DIR=/output \
+    PYTHONUNBUFFERED=1
+
+# Usuário sem privilégios; as credenciais vêm montadas do host (o SSO precisa gravar o cache do token).
+RUN useradd --create-home --uid 1000 --shell /bin/bash tfz \
+ && mkdir -p /output \
+ && chown tfz:tfz /output
+WORKDIR /output
+VOLUME ["/output"]
+
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+CMD ["--help"]
+
+# ------------------------------------------------------------------ runtime da AWS
+FROM runtime-base AS runtime-aws
 ARG TFZ_IMAGE_VERSION=dev
 ARG TFZ_IMAGE_REVISION=
 LABEL org.opencontainers.image.title="aws-terraformizando" \
@@ -104,42 +143,23 @@ LABEL org.opencontainers.image.title="aws-terraformizando" \
       org.opencontainers.image.version="${TFZ_IMAGE_VERSION}" \
       org.opencontainers.image.revision="${TFZ_IMAGE_REVISION}"
 
-RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates git graphviz less \
- && rm -rf /var/lib/apt/lists/*
-
-COPY --from=tools /usr/local/bin/terraform /usr/local/bin/tflint /usr/local/bin/
-COPY --from=tools /opt/terraform /opt/terraform
-COPY --from=tools /opt/tflint /opt/tflint
-COPY --from=tools /opt/aws-cli /opt/aws-cli
-COPY --from=app /opt/tfz/venv /opt/tfz/venv
+COPY --from=tools-aws /opt/terraform /opt/terraform
+COPY --from=tools-aws /opt/tflint /opt/tflint
+COPY --from=tools-aws /opt/aws-cli /opt/aws-cli
 COPY docker/terraformrc /etc/terraformrc
-COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN mkdir -p /home/tfz/.aws && chown tfz:tfz /home/tfz/.aws
 
-ENV PATH="/opt/tfz/venv/bin:/opt/aws-cli/bin:${PATH}" \
+ENV PATH="/opt/aws-cli/bin:${PATH}" \
     TF_CLI_CONFIG_FILE=/etc/terraformrc \
-    TF_IN_AUTOMATION=1 \
-    CHECKPOINT_DISABLE=1 \
-    TFLINT_PLUGIN_DIR=/opt/tflint/plugins \
     TFZ_TERRAFORM_LOCK_FILE=/opt/terraform/lock/.terraform.lock.hcl \
-    TFZ_STRICT_VERSIONS=1 \
-    TFZ_OUTPUT_DIR=/output \
     TFZ_IMAGE_VERSION=${TFZ_IMAGE_VERSION} \
-    TFZ_IMAGE_REVISION=${TFZ_IMAGE_REVISION} \
-    PYTHONUNBUFFERED=1
+    TFZ_IMAGE_REVISION=${TFZ_IMAGE_REVISION}
 
-# Usuário sem privilégios; ~/.aws vem montado do host (SSO precisa gravar o cache do token).
-RUN useradd --create-home --uid 1000 --shell /bin/bash tfz \
- && mkdir -p /output /home/tfz/.aws \
- && chown tfz:tfz /output /home/tfz/.aws
 USER tfz
-WORKDIR /output
-VOLUME ["/output"]
-
 RUN tfz --version && terraform version && tflint --version && aws --version && dot -V
 
-ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
-CMD ["--help"]
+# Alvo padrão e o usado pelo CI e pela release até as outras nuvens existirem.
+FROM runtime-aws AS runtime
 
 # ------------------------------------------------------------------ desenvolvimento / CI
 # Mesma base do runtime + dependências de desenvolvimento e o código-fonte (testes rodam aqui).
