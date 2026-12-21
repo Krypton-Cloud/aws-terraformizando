@@ -7,59 +7,29 @@ import os
 import shutil
 from pathlib import Path
 
+from terraformizando.cloud import CloudRules, get_rules
 from terraformizando.generate.selection import SelectionEntry
-from terraformizando.generate.versions import (
-    AWS_PROVIDER_CONSTRAINT,
-    AWS_PROVIDER_SOURCE,
-    ENV_LOCK_FILE,
-    TERRAFORM_MIN_VERSION,
-    TFLINT_RULESET_AWS_VERSION,
-)
+from terraformizando.generate.versions import ENV_LOCK_FILE, TERRAFORM_MIN_VERSION
+from terraformizando.inventory.models import DEFAULT_CLOUD
 
 log = logging.getLogger(__name__)
 LOCK_FILE = ".terraform.lock.hcl"
 
-GLOBAL_REGION = "us-east-1"
 
-VERSIONS_TF = f"""terraform {{
+def versions_tf(rules: CloudRules) -> str:
+    provider = rules.terraform
+    return f"""terraform {{
   required_version = ">= {TERRAFORM_MIN_VERSION}"
 
   required_providers {{
-    aws = {{
-      source  = "{AWS_PROVIDER_SOURCE}"
-      version = "{AWS_PROVIDER_CONSTRAINT}"
+    {provider.local_name} = {{
+      source  = "{provider.source}"
+      version = "{provider.version}"
     }}
   }}
 }}
 """
 
-PROVIDERS_TF = """provider "aws" {
-  region = var.region
-}
-"""
-
-BACKEND_TF = """# State local por padrão. Para usar S3 com lock nativo, descomente e ajuste (D-06).
-# A ferramenta não cria o bucket: ela é somente leitura.
-#
-# terraform {
-#   backend "s3" {
-#     bucket       = "meu-bucket-de-state"
-#     key          = "{key}/terraform.tfstate"
-#     region       = "{region}"
-#     encrypt      = true
-#     use_lockfile = true
-#   }
-# }
-"""
-
-TFLINT_HCL = f"""# Regras do tflint usadas na validação (A-14). O plugin AWS valida valores (tipos de instância,
-# regiões...). Na imagem oficial ele já vem instalado; fora dela, `tflint --init` o baixa.
-plugin "aws" {{
-  enabled = true
-  version = "{TFLINT_RULESET_AWS_VERSION}"
-  source  = "github.com/terraform-linters/tflint-ruleset-aws"
-}}
-"""
 
 GITIGNORE = """.terraform/
 *.tfstate
@@ -73,8 +43,8 @@ def context_dir(run_dir: Path, context: str) -> Path:
     return run_dir / "global" if context == "global" else run_dir / "regions" / context
 
 
-def context_region(context: str) -> str:
-    return GLOBAL_REGION if context == "global" else context
+def context_region(context: str, cloud: str = DEFAULT_CLOUD) -> str:
+    return get_rules(cloud).global_region if context == "global" else context
 
 
 def tfvars_name(context: str) -> str:
@@ -104,22 +74,25 @@ def render_imports(entries: list[SelectionEntry]) -> str:
     return "\n".join(lines)
 
 
-def write_scaffold(directory: Path, context: str, entries: list[SelectionEntry], state_key: str) -> None:
+def write_scaffold(
+    directory: Path, context: str, entries: list[SelectionEntry], state_key: str, cloud: str = DEFAULT_CLOUD
+) -> None:
+    rules = get_rules(cloud)
     directory.mkdir(parents=True, exist_ok=True)
-    region = context_region(context)
-    (directory / "versions.tf").write_text(VERSIONS_TF, encoding="utf-8")
-    (directory / "providers.tf").write_text(PROVIDERS_TF, encoding="utf-8")
+    region = context_region(context, cloud)
+    (directory / "versions.tf").write_text(versions_tf(rules), encoding="utf-8")
+    (directory / "providers.tf").write_text(rules.terraform.providers_tf, encoding="utf-8")
     (directory / "backend.tf").write_text(
-        BACKEND_TF.replace("{key}", state_key).replace("{region}", region), encoding="utf-8"
+        rules.terraform.backend_tf.replace("{key}", state_key).replace("{region}", region), encoding="utf-8"
     )
     (directory / "imports.tf").write_text(render_imports(entries), encoding="utf-8")
     # variables.tf e o tfvars mínimos para o plan de geração; reescritos no pós-processamento.
     (directory / "variables.tf").write_text(
-        'variable "region" {\n  description = "Região AWS deste contexto."\n  type        = string\n}\n',
+        f'variable "region" {{\n  description = {hcl_string(rules.region_description)}\n  type        = string\n}}\n',
         encoding="utf-8",
     )
     (directory / tfvars_name(context)).write_text(f"region = {hcl_string(region)}\n", encoding="utf-8")
-    (directory / ".tflint.hcl").write_text(TFLINT_HCL, encoding="utf-8")
+    (directory / ".tflint.hcl").write_text(rules.terraform.tflint_hcl, encoding="utf-8")
     install_lock_file(directory)
 
 

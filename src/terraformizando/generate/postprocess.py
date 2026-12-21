@@ -13,12 +13,13 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from terraformizando.cloud import CloudRules, get_rules
 from terraformizando.generate import hcl
 from terraformizando.generate.scaffold import hcl_string
 from terraformizando.generate.selection import SelectionEntry
+from terraformizando.inventory.models import DEFAULT_CLOUD
 
 #: Atributos computados que o ``generate-config-out`` ainda escreve e que só geram ruído.
-COMPUTED_ATTRIBUTES = {"tags_all"}
 
 #: Diagnósticos do ``terraform validate`` que o pós-processamento corrige sozinho, removendo o
 #: atributo apontado (o gerador do Terraform às vezes escreve dois argumentos mutuamente exclusivos).
@@ -54,22 +55,10 @@ def _is_empty_value_error(summary: str) -> bool:
     return summary.startswith('""') or bool(_GOT_EMPTY.search(summary))
 
 
-#: Arquivo de destino por (serviço, tier). Padrão: ``<serviço>.tf``.
-SERVICE_FILES = {("ec2", 1): "vpc.tf"}
-
-CIDR_TYPES = {"aws_vpc", "aws_subnet"}
-
-#: Atributos em modo "attributes as blocks". O gerador escreve ``route = [{ ... }]`` com todos os
-#: campos, inclusive ``ipv6_cidr_block = ""``, que o provider rejeita no plan. Na forma de blocos
-#: aninhados (``route { ... }``) os campos vazios podem ser omitidos.
-ATTRIBUTES_AS_BLOCKS = {
-    "aws_route_table": ("route",),
-    "aws_default_route_table": ("route",),
-    "aws_security_group": ("ingress", "egress"),
-    "aws_default_security_group": ("ingress", "egress"),
-    "aws_network_acl": ("ingress", "egress"),
-    "aws_default_network_acl": ("ingress", "egress"),
-}
+#: As listas de cada nuvem (arquivos por serviço, atributos computados, tipos com CIDR, atributos que
+#: viram blocos) ficam em ``CloudRules`` (``clouds/<nuvem>/rules.py``). Atributos em modo "attributes as
+#: blocks": o gerador escreve ``route = [{ ... }]`` com todos os campos, inclusive ``ipv6_cidr_block = ""``,
+#: que o provider rejeita no plan; na forma de blocos aninhados os campos vazios podem ser omitidos.
 _EMPTY_FIELD_VALUES = {'""', "[]"}
 
 
@@ -172,8 +161,8 @@ def _objects_to_blocks(st: hcl.Statement) -> list[hcl.Statement] | None:
     return blocks
 
 
-def _attributes_to_blocks(res: hcl.Resource) -> None:
-    keys = ATTRIBUTES_AS_BLOCKS.get(res.type)
+def _attributes_to_blocks(res: hcl.Resource, rules: CloudRules) -> None:
+    keys = rules.attributes_as_blocks.get(res.type)
     if not keys:
         return
     body: list[hcl.Statement] = []
@@ -212,11 +201,11 @@ def _would_cycle(edges: dict[str, set[str]], src: str, dst: str) -> bool:
     return False
 
 
-def _sensitive_to_variables(res: hcl.Resource, variables: list[Variable]) -> None:
+def _sensitive_to_variables(res: hcl.Resource, variables: list[Variable], rules: CloudRules) -> None:
     for st in res.body:
         if st.is_block or len(st.lines) != 1 or not hcl.is_sensitive_null(st.lines[0]):
             continue
-        var_name = f"{res.type.removeprefix('aws_')}_{res.name}_{st.key}"
+        var_name = f"{res.type.removeprefix(rules.type_prefix)}_{res.name}_{st.key}"
         indent = st.lines[0][: len(st.lines[0]) - len(st.lines[0].lstrip())]
         st.lines = [f"{indent}{st.key} = var.{var_name}"]
         variables.append(
@@ -228,8 +217,8 @@ def _sensitive_to_variables(res: hcl.Resource, variables: list[Variable]) -> Non
         )
 
 
-def _cidr_to_variable(res: hcl.Resource, variables: list[Variable]) -> None:
-    if res.type not in CIDR_TYPES:
+def _cidr_to_variable(res: hcl.Resource, variables: list[Variable], rules: CloudRules) -> None:
+    if res.type not in rules.cidr_types:
         return
     st = res.get("cidr_block")
     if st is None or len(st.lines) != 1:
@@ -237,13 +226,14 @@ def _cidr_to_variable(res: hcl.Resource, variables: list[Variable]) -> None:
     value = st.value
     if not re.fullmatch(r'"[0-9a-fA-F:./]+"', value):
         return
-    var_name = f"{res.type.removeprefix('aws_')}_{res.name}_cidr_block"
+    var_name = f"{res.type.removeprefix(rules.type_prefix)}_{res.name}_cidr_block"
     indent = st.lines[0][: len(st.lines[0]) - len(st.lines[0].lstrip())]
     st.lines = [f"{indent}cidr_block = var.{var_name}"]
     variables.append(Variable(name=var_name, description=f"CIDR de {res.address}.", value=value))
 
 
-def process(text: str, entries: list[SelectionEntry], context: str) -> ProcessedContext:
+def process(text: str, entries: list[SelectionEntry], context: str, cloud: str = DEFAULT_CLOUD) -> ProcessedContext:
+    rules = get_rules(cloud)
     out = ProcessedContext()
     by_address = {e.address: e for e in entries}
     resources = [r for r in hcl.parse_resources(text) if r.address in by_address]
@@ -252,19 +242,19 @@ def process(text: str, entries: list[SelectionEntry], context: str) -> Processed
 
     id_to_address = {e.source_id: e.address for e in entries if e.source_id and e.address in generated}
     region = None if context == "global" else context
-    az_pattern = re.compile(rf"^{re.escape(region)}([a-z])$") if region else None
+    az_pattern = rules.zone_pattern(region) if region else None
 
     # 1-2. Limpeza e sensíveis
     for res in resources:
-        for key in COMPUTED_ATTRIBUTES:
+        for key in rules.computed_attributes:
             res.remove(key)
         # Provider 6.x: argumento ``region`` por recurso. Igual à região do contexto, é redundante e
         # impediria replicar o diretório para outra região.
         region_attr = res.get("region")
         if region_attr is not None and region and region_attr.value == f'"{region}"':
             res.remove("region")
-        _sensitive_to_variables(res, out.variables)
-        _attributes_to_blocks(res)
+        _sensitive_to_variables(res, out.variables, rules)
+        _attributes_to_blocks(res, rules)
         for st in res.body:
             st.lines = hcl.strip_null_lines(st.lines)
         res.body = [st for st in res.body if st.lines]
@@ -291,7 +281,7 @@ def process(text: str, entries: list[SelectionEntry], context: str) -> Processed
 
     # 4. Valores da região
     for res in resources:
-        _cidr_to_variable(res, out.variables)
+        _cidr_to_variable(res, out.variables, rules)
         if az_pattern:
             for st in res.body:
                 zones: dict[str, str] = {}
@@ -306,20 +296,18 @@ def process(text: str, entries: list[SelectionEntry], context: str) -> Processed
     order = {e.address: i for i, e in enumerate(entries)}
     for res in sorted(resources, key=lambda r: order[r.address]):
         entry = by_address[res.address]
-        filename = SERVICE_FILES.get((entry.service, entry.tier or 0), f"{entry.service}.tf")
-        header = "" if filename in out.files else f"# {_file_title(filename)}\n\n"
+        filename = rules.service_files.get((entry.service, entry.tier or 0), f"{entry.service}.tf")
+        header = (
+            "" if filename in out.files else f"# {rules.file_titles.get(filename, filename.removesuffix('.tf'))}\n\n"
+        )
         out.files[filename] = out.files.get(filename, "") + header + res.render() + "\n\n"
     out.files = {name: body.rstrip() + "\n" for name, body in out.files.items()}
     return out
 
 
-def _file_title(filename: str) -> str:
-    titles = {"vpc.tf": "Rede: VPC, subnets, rotas, gateways, security groups e NACLs (Tier 1)"}
-    return titles.get(filename, filename.removesuffix(".tf"))
-
-
-def render_variables(variables: list[Variable]) -> str:
-    blocks = ['variable "region" {\n  description = "Região AWS deste contexto."\n  type        = string\n}']
+def render_variables(variables: list[Variable], cloud: str = DEFAULT_CLOUD) -> str:
+    description = get_rules(cloud).region_description
+    blocks = [f'variable "region" {{\n  description = {hcl_string(description)}\n  type        = string\n}}']
     for var in variables:
         lines = [
             f'variable "{var.name}" {{',

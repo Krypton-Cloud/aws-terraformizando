@@ -1,5 +1,6 @@
 import pytest
 
+from terraformizando.clouds.aws import diagram as aws_diagram
 from terraformizando.generate import diagram
 from terraformizando.generate.selection import build_selection
 from tests.tier1 import discovery
@@ -39,7 +40,7 @@ def test_missing_graphviz_is_a_warning_not_an_error(tmp_path, monkeypatch):
 def test_public_subnets_come_from_route_to_internet_gateway():
     result = discovery()
     raw = {i.key: i.raw for i in result.items if isinstance(i.raw, dict)}
-    assert diagram.public_subnet_ids("vpc-0aaa1111", raw) == {"subnet-0bbb2222"}
+    assert aws_diagram.public_subnet_ids("vpc-0aaa1111", raw) == {"subnet-0bbb2222"}
 
 
 def test_main_route_table_makes_unassociated_subnets_public():
@@ -54,9 +55,9 @@ def test_main_route_table_makes_unassociated_subnets_public():
         "b": {"SubnetId": "subnet-b", "VpcId": "vpc-1"},
         "rt2": {"RouteTableId": "rtb-2", "VpcId": "vpc-1", "Routes": [], "Associations": [{"SubnetId": "subnet-b"}]},
     }
-    assert diagram.public_subnet_ids("vpc-1", raw) == {"subnet-a"}
+    assert aws_diagram.public_subnet_ids("vpc-1", raw) == {"subnet-a"}
 
 
 def test_long_names_are_wrapped_on_separators():
-    assert diagram._wrap("krypton_public_us_east_1b") == "krypton_public_\nus_east_1b"
-    assert diagram._wrap("web") == "web"
+    assert diagram.wrap("krypton_public_us_east_1b") == "krypton_public_\nus_east_1b"
+    assert diagram.wrap("web") == "web"

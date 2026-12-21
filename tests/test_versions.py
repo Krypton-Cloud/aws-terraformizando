@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from terraformizando.cloud import get_rules
 from terraformizando.generate import scaffold, versions
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,9 +35,9 @@ def test_dockerfile_matches_versions_toml(arg: str, expected: str) -> None:
 
 
 def test_generated_code_pins_exact_provider() -> None:
-    assert f'version = "{versions.AWS_PROVIDER_VERSION}"' in scaffold.VERSIONS_TF
-    assert f'required_version = ">= {versions.TERRAFORM_MIN_VERSION}"' in scaffold.VERSIONS_TF
-    assert f'version = "{versions.TFLINT_RULESET_AWS_VERSION}"' in scaffold.TFLINT_HCL
+    assert f'version = "{versions.AWS_PROVIDER_VERSION}"' in scaffold.versions_tf(get_rules("aws"))
+    assert f'required_version = ">= {versions.TERRAFORM_MIN_VERSION}"' in scaffold.versions_tf(get_rules("aws"))
+    assert f'version = "{versions.TFLINT_RULESET_AWS_VERSION}"' in get_rules("aws").terraform.tflint_hcl
 
 
 def test_minimum_not_above_reference() -> None:

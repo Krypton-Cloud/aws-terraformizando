@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from terraformizando.clouds.aws.discovery.catalog import Catalog, CatalogEntry
 from terraformizando.clouds.aws.discovery.scopes import is_global_service
-from terraformizando.generate.selection import DERIVED_TYPES
+from terraformizando.clouds.aws.rules import DERIVED_TYPES
 from terraformizando.inventory.coverage import IMPLEMENTED_TIERS
 
 #: Recursos Terraform que já passaram por plan sem alterações numa conta real (A-14). Atualize ao

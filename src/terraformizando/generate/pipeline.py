@@ -77,7 +77,9 @@ def generate_context(
     directory = scaffold.context_dir(run_dir, context)
     outcome = ContextOutcome(context=context, directory=directory)
     _clean_dir(directory)
-    scaffold.write_scaffold(directory, context, entries, state_key=f"{selection.scope_id}/{context}")
+    scaffold.write_scaffold(
+        directory, context, entries, cloud=selection.cloud, state_key=f"{selection.scope_id}/{context}"
+    )
     tf = Terraform(directory, profile)
     var_file = f"-var-file={scaffold.tfvars_name(context)}"
 
@@ -107,13 +109,16 @@ def generate_context(
         generated.write_text(text, encoding="utf-8")
         outcome.healed += removed
 
-    processed = postprocess.process(generated.read_text(encoding="utf-8"), entries, context)
+    processed = postprocess.process(generated.read_text(encoding="utf-8"), entries, context, selection.cloud)
     generated.unlink()
     for name, body in processed.files.items():
         (directory / name).write_text(body, encoding="utf-8")
-    (directory / "variables.tf").write_text(postprocess.render_variables(processed.variables), encoding="utf-8")
+    (directory / "variables.tf").write_text(
+        postprocess.render_variables(processed.variables, selection.cloud), encoding="utf-8"
+    )
     (directory / scaffold.tfvars_name(context)).write_text(
-        postprocess.render_tfvars(scaffold.context_region(context), processed.variables), encoding="utf-8"
+        postprocess.render_tfvars(scaffold.context_region(context, selection.cloud), processed.variables),
+        encoding="utf-8",
     )
     if processed.missing:
         kept = [e for e in entries if e.address not in processed.missing]

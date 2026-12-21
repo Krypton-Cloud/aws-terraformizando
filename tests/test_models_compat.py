@@ -28,7 +28,19 @@ OLD_SELECTION = {
     "operator_name": "Operador",
     "profile": "cliente",
     "regions": ["us-east-1"],
-    "entries": [],
+    "entries": [
+        {
+            "key": "us-east-1:ec2:subnet:subnet-1",
+            "context": "us-east-1",
+            "service": "ec2",
+            "terraform_type": "aws_subnet",
+            "name": "app_a",
+            "import_id": "subnet-1",
+            "source_id": "subnet-1",
+            "vpc_id": "vpc-1",
+            "origin": "selected",
+        }
+    ],
 }
 
 
@@ -44,4 +56,6 @@ def test_old_discovery_meta_is_read_with_new_names() -> None:
 def test_old_selection_is_read_with_new_names() -> None:
     selection = Selection.model_validate(OLD_SELECTION)
     assert (selection.cloud, selection.scope_id, selection.scope_alias) == ("aws", "123456789012", "exemplo")
+    assert selection.entries[0].network_id == "vpc-1"
+    assert "vpc_id" not in selection.model_dump(mode="json")["entries"][0]
     assert Selection.model_validate(selection.model_dump(mode="json")) == selection
