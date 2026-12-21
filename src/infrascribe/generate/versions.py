@@ -55,6 +55,8 @@ AWS_PROVIDER_VERSION: str = PROVIDERS["aws"].version
 AWS_PROVIDER_CONSTRAINT: str = PROVIDERS["aws"].constraint
 TFLINT_RULESET_AWS_VERSION: str = PROVIDERS["aws"].tflint_ruleset
 AWS_CLI_VERSION: str = PROVIDERS["aws"].cli
+#: Azure CLI da imagem runtime-azure (login dentro do container; nada do host).
+AZURE_CLI_VERSION: str = _DATA["azure"]["cli"]
 
 #: Variáveis definidas pela imagem oficial (Dockerfile).
 ENV_STRICT = env.name("STRICT_VERSIONS")

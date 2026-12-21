@@ -14,7 +14,6 @@ classifiers = [
 ]
 
 dependencies = [
-    "azure-identity>=1.25",
     "boto3>=1.40",
     "diagrams>=0.24",
     "jmespath>=1.0",
@@ -33,6 +32,10 @@ Issues = "https://github.com/Krypton-Cloud/aws-terraformizando/issues"
 iscribe = "infrascribe.cli.app:main"
 # Nome antigo, mantido por uma versão (A-28); avisa que vai sair.
 tfz = "infrascribe.cli.app:main_legacy"
+
+[project.optional-dependencies]
+# Só na imagem runtime-azure (A-34: uma imagem por nuvem); a imagem da AWS não carrega o SDK do Azure.
+azure = ["azure-identity>=1.25"]
 
 [dependency-groups]
 dev = [

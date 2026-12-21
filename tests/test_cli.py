@@ -123,3 +123,12 @@ def test_azure_warns_that_it_is_in_testing():
 def test_aws_has_no_testing_warning():
     result = runner.invoke(cli.app, ["catalog"])
     assert "em testes" not in result.output
+
+
+def test_azure_without_sdk_points_to_the_azure_image(monkeypatch):
+    import sys
+
+    monkeypatch.setitem(sys.modules, "azure.identity", None)  # import falha como na imagem da AWS
+    result = runner.invoke(cli.app, ["connect", "--cloud", "azure", "--non-interactive", "--subscription-id", "x"])
+    assert result.exit_code == 2
+    assert "infrascribe:azure" in result.output

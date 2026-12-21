@@ -75,13 +75,13 @@ Cada flag também pode vir da variável de ambiente indicada.
 | `--subscription-id` | `ISCRIBE_SUBSCRIPTION_ID` | Subscription a ler. No modo interativo, se omitida, a ferramenta lista as subscriptions habilitadas da identidade para escolher |
 | `--tenant-id` | `ISCRIBE_TENANT_ID` | Tenant (diretório) do login, quando a identidade tem acesso a vários |
 | `--expected-subscription-id` | `ISCRIBE_EXPECTED_SUBSCRIPTION_ID` | Aborta (código `5`) se a subscription for outra. **Recomendado** em automação |
-| `--device-code` | — | Login por device code no navegador, sem depender do `az login` (útil no container) |
+| `--device-code` | — | Login por device code direto pelo SDK, sem a sessão do `az` (vale só para a execução) |
 
-Sem `--device-code`, a ferramenta usa a sessão do Azure CLI (`az login`, A-30). Uma subscription por execução; as regiões vêm de `GET /subscriptions/{id}/locations` (só as físicas). Resource groups e recursos sem região (DNS, Front Door, alertas) vão para o contexto `global`.
+O Azure roda na imagem `runtime-azure` ([09 - Imagem oficial](09-container.md)), que traz o Azure CLI travado: nada de Azure precisa existir no host. Sem `--device-code`, a ferramenta usa a sessão do `az` **de dentro do container** (A-30), feita uma vez com `az login --use-device-code` e gravada em `~/.infrascribe/azure` no host (nunca o `~/.azure` do operador). Uma subscription por execução; as regiões vêm de `GET /subscriptions/{id}/locations` (só as físicas). Resource groups e recursos sem região (DNS, Front Door, alertas) vão para o contexto `global`.
 
 ```bash
-az login --tenant <tenant-id>
-iscribe discover --cloud azure --non-interactive \
+scripts/iscribe-docker az login --use-device-code --tenant <tenant-id>
+scripts/iscribe-docker discover --cloud azure --non-interactive \
   --subscription-id <subscription-id> --expected-subscription-id <subscription-id> \
   --regions brazilsouth,eastus2 --client-name "Empresa X" --operator-name "Fulano" --output-dir ./output
 ```

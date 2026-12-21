@@ -13,7 +13,8 @@ Fora da imagem a ferramenta continua funcionando (`uv run iscribe ...`), mas o r
 | Provider `hashicorp/aws` | Espelho local em `/opt/terraform/mirror` (só a arquitetura da imagem) e `.terraform.lock.hcl` de referência com hashes `h1:` de `linux_amd64`/`linux_arm64` e `zh:` de todas as plataformas publicadas |
 | tflint + plugin `tflint-ruleset-aws` | Binário conferido pelo `checksums.txt` da release; o plugin é instalado pelo `tflint --init`, que confere a assinatura |
 | Graphviz | Pacote do Debian (diagramas PNG/SVG) |
-| AWS CLI v2 | Instalador oficial (para `aws sso login`) |
+| AWS CLI v2 | Instalador oficial (para `aws sso login`). Só na imagem da AWS |
+| Azure CLI + SDK do Azure | `azure-cli` em versão exata num venv próprio (`/opt/azure-cli`, só o `az` no PATH) e o extra `azure` do projeto. Só na imagem do Azure (em testes) |
 
 As versões estão em [`src/infrascribe/versions.toml`](../src/infrascribe/versions.toml), a fonte única (ver [07 - Versões](07-versoes.md)). O `Dockerfile` repete os valores nos `ARG`, e `tests/test_versions.py` falha se os dois divergirem.
 
@@ -45,6 +46,21 @@ scripts/iscribe-docker aws sso login --profile cliente --use-device-code
 ```
 
 O cache do token fica em `~/.aws/sso/cache` do host, montado no container.
+
+### Login no Azure (em testes)
+
+Nada de Azure no host: o `az` vem na imagem `runtime-azure`, e o script escolhe essa imagem quando o comando é `az` ou tem `--cloud azure`.
+
+```bash
+scripts/iscribe-docker az login --use-device-code --tenant <tenant-id>
+scripts/iscribe-docker discover --cloud azure --subscription-id <subscription-id>
+```
+
+O login fica em `~/.infrascribe/azure` no host (`ISCRIBE_HOST_AZURE_DIR` muda o caminho), montado em `/home/iscribe/.azure`. De propósito não é o `~/.azure` do operador, para a ferramenta não depender nem mexer numa instalação local do Azure CLI. Enquanto o Azure estiver em testes a release não publica a imagem; para usar, construa localmente:
+
+```bash
+docker build --target runtime-azure -t ghcr.io/krypton-cloud/infrascribe:azure .
+```
 
 ### Com `docker run`
 
@@ -91,12 +107,13 @@ Alvos do `Dockerfile` (uma imagem por nuvem, A-34):
 |---|---|
 | `runtime-base` | Ferramentas comuns: Python, a aplicação, Terraform, tflint, Graphviz. Não é publicado |
 | `runtime-aws` | `runtime-base` + provider AWS (espelho e lock), plugin AWS do tflint e AWS CLI |
+| `runtime-azure` | `runtime-base` + SDK do Azure (extra `azure`) e Azure CLI. **Em testes**: só descoberta até a M2; o CI constrói e testa, a release ainda não publica |
 | `runtime` | Alias de `runtime-aws`; é o padrão do `docker build` e o que o CI e a release usam |
 | `dev` | `runtime` + dependências de desenvolvimento, código-fonte e testes |
 
 ## CI e publicação
 
-- **CI** (`.github/workflows/ci.yml`): além da suíte no runner, constrói a imagem em `amd64` e `arm64` (runners nativos), roda ruff e pytest **dentro** dela (os testes de diagrama não são pulados) e o [smoke test](../scripts/smoke-test-image): versões, `terraform init` e `tflint` com `--network none`.
+- **CI** (`.github/workflows/ci.yml`): além da suíte no runner, constrói a imagem em `amd64` e `arm64` (runners nativos), roda ruff e pytest **dentro** dela (os testes de diagrama não são pulados) e o [smoke test](../scripts/smoke-test-image): versões, `terraform init` e `tflint` com `--network none`. Constrói também a `runtime-azure` e confere, sem rede, o `az`, o SDK e que a imagem da AWS não carrega o SDK do Azure.
 - **Release** (`.github/workflows/release.yml`), numa tag `vX.Y.Z`:
   1. Confere que a tag, `pyproject.toml` e `__version__` têm a mesma versão.
   2. Constrói e testa cada arquitetura num runner nativo e publica por digest.

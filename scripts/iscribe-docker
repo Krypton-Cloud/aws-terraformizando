@@ -1,24 +1,56 @@
 #!/bin/sh
 # Roda o Infrascribe (iscribe) na imagem oficial, sem instalar nada além do Docker (docs/09-container.md).
+# Nenhuma CLI de nuvem, Python ou Terraform no host: os logins também rodam dentro do container.
 #
-#   scripts/iscribe-docker run --profile cliente --regions us-east-1
-#   scripts/iscribe-docker aws sso login --profile cliente --use-device-code
+#   AWS:
+#     scripts/iscribe-docker aws sso login --profile cliente --use-device-code
+#     scripts/iscribe-docker run --profile cliente --regions us-east-1
+#   Azure (em testes):
+#     scripts/iscribe-docker az login --use-device-code [--tenant <tenant-id>]
+#     scripts/iscribe-docker discover --cloud azure --subscription-id <id>
+#
+# A imagem segue a nuvem: --cloud azure, ISCRIBE_CLOUD=azure ou um comando `az ...` usam a tag :azure.
 #
 # Variáveis:
-#   ISCRIBE_IMAGE        imagem a usar (fixe a versão para resultados reproduzíveis)
-#   ISCRIBE_HOST_OUTPUT  diretório de saída no host (padrão: ./output)
-#   ISCRIBE_*            demais variáveis do iscribe (ISCRIBE_PROFILE, ISCRIBE_REGIONS...) são repassadas,
-#                        assim como as antigas TFZ_*, aceitas por uma versão
+#   ISCRIBE_IMAGE            imagem a usar (fixe a versão para resultados reproduzíveis); padrão por nuvem
+#   ISCRIBE_HOST_OUTPUT      diretório de saída no host (padrão: ./output)
+#   ISCRIBE_HOST_AZURE_DIR   login do Azure gravado pelo `az` do container (padrão: ~/.infrascribe/azure;
+#                            de propósito não é o ~/.azure do host)
+#   ISCRIBE_*                demais variáveis do iscribe (ISCRIBE_PROFILE, ISCRIBE_REGIONS...) são repassadas,
+#                            assim como as antigas TFZ_*, aceitas por uma versão
 set -eu
 
-IMAGE="${ISCRIBE_IMAGE:-ghcr.io/krypton-cloud/infrascribe:aws}"
+REPO="ghcr.io/krypton-cloud/infrascribe"
 OUTPUT="${ISCRIBE_HOST_OUTPUT:-$PWD/output}"
-mkdir -p "$OUTPUT" "$HOME/.aws"
 
-set -- --rm -i \
-  -v "$HOME/.aws:/home/iscribe/.aws" \
-  -v "$OUTPUT:/output" \
-  "$IMAGE" "$@"
+# Nuvem: argumento --cloud, depois ISCRIBE_CLOUD/TFZ_CLOUD, depois aws.
+CLOUD="${ISCRIBE_CLOUD:-${TFZ_CLOUD:-aws}}"
+prev=""
+for arg in "$@"; do
+  case "$arg" in
+    --cloud=*) CLOUD="${arg#--cloud=}" ;;
+  esac
+  if [ "$prev" = "--cloud" ]; then CLOUD="$arg"; fi
+  prev="$arg"
+done
+if [ "${1:-}" = "az" ]; then CLOUD=azure; fi
+if [ "${1:-}" = "aws" ]; then CLOUD=aws; fi
+
+IMAGE="${ISCRIBE_IMAGE:-$REPO:$CLOUD}"
+mkdir -p "$OUTPUT"
+
+case "$CLOUD" in
+  azure)
+    AZURE_DIR="${ISCRIBE_HOST_AZURE_DIR:-$HOME/.infrascribe/azure}"
+    mkdir -p "$AZURE_DIR"
+    chmod 700 "$AZURE_DIR"
+    set -- --rm -i -v "$AZURE_DIR:/home/iscribe/.azure" -v "$OUTPUT:/output" "$IMAGE" "$@"
+    ;;
+  *)
+    mkdir -p "$HOME/.aws"
+    set -- --rm -i -v "$HOME/.aws:/home/iscribe/.aws" -v "$OUTPUT:/output" "$IMAGE" "$@"
+    ;;
+esac
 
 # Terminal interativo só quando houver um (CI e pipes não têm).
 if [ -t 0 ] && [ -t 1 ]; then
@@ -33,7 +65,7 @@ fi
 # Repassa ISCRIBE_* e TFZ_* (menos as do próprio script e as que a imagem define).
 for name in $(env | grep -E '^(ISCRIBE|TFZ)_[A-Z_]*=' | cut -d= -f1); do
   case "$name" in
-    *_IMAGE|*_HOST_OUTPUT|*_OUTPUT_DIR|*_IMAGE_VERSION|*_IMAGE_REVISION|*_TERRAFORM_LOCK_FILE|*_STRICT_VERSIONS) ;;
+    *_IMAGE|*_HOST_*|*_OUTPUT_DIR|*_IMAGE_VERSION|*_IMAGE_REVISION|*_TERRAFORM_LOCK_FILE|*_STRICT_VERSIONS) ;;
     *) set -- -e "$name" "$@" ;;
   esac
 done

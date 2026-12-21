@@ -34,7 +34,7 @@ scripts/iscribe-docker run                                                # desc
 Sem container, com `uv` (o resultado depende das versões instaladas; `iscribe doctor` avisa):
 
 ```bash
-uv sync
+uv sync --all-extras
 uv run iscribe doctor
 uv run iscribe connect
 uv run iscribe discover

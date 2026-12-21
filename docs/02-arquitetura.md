@@ -43,7 +43,7 @@ src/infrascribe/
     │   │                   #   nomes padrão, arquivos por serviço, provider/backend/tflint, textos do README
     │   └── diagram.py      # topologia AWS dos diagramas PNG/SVG e do Mermaid do README
     └── azure/
-        ├── auth.py         # az login ou device code, subscription, identidade, regiões
+        ├── auth.py         # az da imagem ou device code, subscription, identidade, regiões
         ├── guard.py        # trava de somente leitura (política do pipeline do azure-core)
         ├── http.py         # cliente do ARM: retry, paginação, Resource Graph
         ├── catalog.yaml    # tipos do ARM → azurerm, tier, escopo (catalog.py carrega)

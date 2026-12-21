@@ -7,7 +7,7 @@ O ambiente recomendado é o **devcontainer** (VS Code / Codespaces), que usa a i
 Sem container, com o `uv` local:
 
 ```bash
-uv sync                 # cria .venv e instala dependências (inclui pytest e ruff)
+uv sync --all-extras    # cria .venv e instala dependências (pytest, ruff e o SDK do Azure dos testes)
 uv run iscribe --help
 uv run pytest           # suíte completa, sem rede e sem credenciais reais
 uv run ruff check src tests
@@ -76,4 +76,4 @@ O Python 3.12+ ignora arquivos `.pth` marcados como ocultos, e pastas sincroniza
 chflags nohidden .venv/lib/python3.*/site-packages/*.pth
 ```
 
-Se a pasta do projeto mudar de lugar, recrie o ambiente (`uv venv --clear && uv sync --all-groups`): os executáveis do `.venv` guardam o caminho antigo.
+Se a pasta do projeto mudar de lugar, recrie o ambiente (`uv venv --clear && uv sync --all-groups --all-extras`): os executáveis do `.venv` guardam o caminho antigo.

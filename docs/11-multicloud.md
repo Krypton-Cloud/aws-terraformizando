@@ -172,7 +172,7 @@ Implementada em `src/infrascribe/clouds/azure/`:
 
 | Arquivo | O que faz |
 |---|---|
-| `auth.py` | Login pelo Azure CLI (`AzureCliCredential`) ou device code; identidade lida do token; lista e valida a subscription (`--expected-subscription-id`), que precisa estar `Enabled`; regiões físicas da subscription |
+| `auth.py` | Login pelo Azure CLI **da imagem** `runtime-azure` (`AzureCliCredential`) ou device code; nada de Azure no host; identidade lida do token; lista e valida a subscription (`--expected-subscription-id`), que precisa estar `Enabled`; regiões físicas da subscription |
 | `guard.py` | Trava de somente leitura: primeira política do pipeline do azure-core, antes do token. Só passam `GET`/`HEAD` para `https://management.azure.com` e o `POST` de consulta do Resource Graph; `PUT`, `PATCH`, `DELETE`, ações `POST` (`listKeys`, `appsettings/list`...) e outros hosts levantam `ReadOnlyViolation` sem sair da máquina |
 | `http.py` | Cliente mínimo do ARM sobre o azure-core (retry, paginação por `nextLink` e `$skipToken`, erros com código do ARM). Só depende de `azure-identity` |
 | `catalog.yaml` / `catalog.py` | 95 tipos do ARM → recurso `azurerm`, tier (mesmos da AWS), escopo e se é criado pelo Azure |
@@ -182,5 +182,7 @@ Implementada em `src/infrascribe/clouds/azure/`:
 Itens criados pelo Azure (Network Watcher, `NetworkWatcherRG`, `DefaultResourceGroup-*`, `MC_*` do AKS, banco `master` do SQL, recursos com `managedBy`) aparecem como gerenciados, como a VPC default na AWS. Tipos fora do catálogo aparecem como não classificados, com o tipo do ARM no motivo, para guiar a expansão do catálogo.
 
 Na M1 nenhum tier do Azure converte: o relatório mostra o que existe e qual recurso `azurerm` vai cobrir cada tipo. `iscribe run --cloud azure` e `generate` sobre uma descoberta do Azure terminam com código `2` dizendo que a geração chega na M2.
+
+Tudo roda na imagem `runtime-azure` (A-34): Azure CLI 2.94.1 travado, SDK do Azure só nessa imagem (extra `azure`), login com `scripts/iscribe-docker az login --use-device-code` gravado em `~/.infrascribe/azure` no host. A máquina de quem executa precisa só de Docker.
 
 **Falta:** rodar `iscribe discover --cloud azure` numa subscription real (papel Reader) e conferir o critério de pronto; os testes cobrem o fluxo de ponta a ponta com transporte falso e verificam que só saem `GET` e o `POST` do Resource Graph.

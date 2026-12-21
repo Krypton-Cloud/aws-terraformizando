@@ -26,6 +26,7 @@ def _dockerfile_args() -> dict[str, str]:
         ("TFLINT_VERSION", versions.TFLINT_VERSION),
         ("TFLINT_RULESET_AWS_VERSION", versions.TFLINT_RULESET_AWS_VERSION),
         ("AWS_CLI_VERSION", versions.AWS_CLI_VERSION),
+        ("AZURE_CLI_VERSION", versions.AZURE_CLI_VERSION),
         ("PYTHON_IMAGE", versions._DATA["image"]["python"]),
         ("UV_VERSION", versions._DATA["image"]["uv"]),
     ],
@@ -86,6 +87,6 @@ def test_dockerfile_has_one_runtime_per_cloud() -> None:
     """A-34: uma imagem por nuvem; ``runtime`` continua sendo o alvo padrão (hoje, a AWS)."""
     text = (ROOT / "Dockerfile").read_text(encoding="utf-8")
     stages = {name: base for base, name in re.findall(r"^FROM (\S+) AS (\S+)$", text, flags=re.MULTILINE)}
-    for cloud in versions.PROVIDERS:
+    for cloud in (*versions.PROVIDERS, "azure"):
         assert f"runtime-{cloud}" in stages, f"Dockerfile sem o alvo runtime-{cloud}"
     assert stages["runtime"] == "runtime-aws"

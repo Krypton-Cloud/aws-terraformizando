@@ -144,6 +144,19 @@ def _check_cloud(cloud: str, *, generation: bool = False) -> None:
         )
 
 
+def _require_azure_sdk() -> None:
+    """O SDK do Azure só existe na imagem runtime-azure (extra ``azure``); a da AWS não o carrega."""
+    try:
+        import azure.identity  # noqa: F401
+    except ImportError:
+        fail(
+            "esta imagem não tem o suporte ao Azure. Use a imagem runtime-azure "
+            "(ghcr.io/krypton-cloud/infrascribe:azure) pelo scripts/iscribe-docker com --cloud azure; "
+            "não há nada a instalar no host.",
+            ExitCode.MISSING_PARAMS,
+        )
+
+
 @dataclass
 class AzureArgs:
     subscription_id: str | None = None
@@ -153,7 +166,7 @@ class AzureArgs:
 
 
 def _azure_connect(args: AzureArgs, interactive: bool):
-    """Login (az CLI ou device code), escolha e validação da subscription."""
+    """Login (az CLI da imagem ou device code), escolha e validação da subscription."""
     from infrascribe.clouds.azure import auth as azure_auth
 
     try:
@@ -389,6 +402,7 @@ def connect_cmd(
     if not interactive:
         require_non_interactive(_auth_required(cloud, profile, subscription_id))
     if cloud == "azure":
+        _require_azure_sdk()
         from infrascribe.clouds.azure.auth import list_regions
 
         conn = _azure_connect(AzureArgs(subscription_id, tenant_id, expected_subscription_id, device_code), interactive)
@@ -443,6 +457,7 @@ def discover(
             _discover_required(cloud, profile, regions, client_name, operator_name, output_dir, subscription_id)
         )
     if cloud == "azure":
+        _require_azure_sdk()
         azure = AzureArgs(subscription_id, tenant_id, expected_subscription_id, device_code)
         _run_discover_azure(azure, regions, client_name, operator_name, output_dir, interactive, log_level)
         return

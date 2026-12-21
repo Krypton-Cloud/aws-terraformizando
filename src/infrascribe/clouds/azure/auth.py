@@ -1,7 +1,9 @@
 """Conexão validada com uma subscription do cliente (A-30).
 
-* Credencial: a do Azure CLI (``az login``), ou device code quando ``az`` não está disponível (por
-  exemplo, dentro do container). Nada de service principal nem de segredos em arquivo.
+* Credencial: a do Azure CLI que vem na imagem ``runtime-azure`` (``az login --use-device-code`` dentro
+  do container, gravado num diretório montado só da ferramenta), ou device code direto pelo SDK. Nada
+  do host: nem ``az`` instalado, nem o ``~/.azure`` do operador. Nada de service principal nem de
+  segredos em arquivo.
 * Escopo: um tenant e uma subscription por execução. ``--expected-subscription-id`` aborta se a
   subscription for outra, como ``--expected-account-id`` na AWS.
 """
@@ -29,9 +31,10 @@ class AzureLoginRequiredError(AuthError):
 
     def __init__(self, tenant_id: str | None, detail: str = ""):
         self.tenant_id = tenant_id
-        hint = f"az login --tenant {tenant_id}" if tenant_id else "az login"
+        tenant = f" --tenant {tenant_id}" if tenant_id else ""
         super().__init__(
-            f"Sem sessão válida do Azure CLI. Rode: {hint} (ou use --device-code)."
+            f"Sem sessão válida do Azure CLI. Faça o login dentro do container: "
+            f"scripts/iscribe-docker az login --use-device-code{tenant} (ou use --device-code)."
             + (f" Detalhe: {detail}" if detail else "")
         )
 

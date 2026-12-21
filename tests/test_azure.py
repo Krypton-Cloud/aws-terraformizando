@@ -134,7 +134,7 @@ def test_login_without_az_session_asks_for_az_login():
         def get_token(self, *a, **k):
             raise CredentialUnavailableError("Please run 'az login' to set up an account")
 
-    with pytest.raises(auth.AzureLoginRequiredError, match="az login --tenant t9"):
+    with pytest.raises(auth.AzureLoginRequiredError, match="az login --use-device-code --tenant t9"):
         auth.login("t9", credential=NoSession(), client=object())
 
 

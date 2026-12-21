@@ -461,7 +461,6 @@ name = "infrascribe"
 version = "0.2.0"
 source = { editable = "." }
 dependencies = [
-    { name = "azure-identity" },
     { name = "boto3" },
     { name = "diagrams" },
     { name = "jmespath" },
@@ -472,6 +471,11 @@ dependencies = [
     { name = "typer" },
 ]
 
+[package.optional-dependencies]
+azure = [
+    { name = "azure-identity" },
+]
+
 [package.dev-dependencies]
 dev = [
     { name = "pytest" },
@@ -480,7 +484,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "azure-identity", specifier = ">=1.25" },
+    { name = "azure-identity", marker = "extra == 'azure'", specifier = ">=1.25" },
     { name = "boto3", specifier = ">=1.40" },
     { name = "diagrams", specifier = ">=0.24" },
     { name = "jmespath", specifier = ">=1.0" },
@@ -490,6 +494,7 @@ requires-dist = [
     { name = "rich", specifier = ">=14.0" },
     { name = "typer", specifier = ">=0.16" },
 ]
+provides-extras = ["azure"]
 
 [package.metadata.requires-dev]
 dev = [
