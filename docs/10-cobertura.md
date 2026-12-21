@@ -6,7 +6,7 @@
 A cobertura tem duas camadas:
 
 - **Descoberta** (Fase 1): todos os serviços do boto3 são varridos com as operações de leitura
-  sem parâmetros obrigatórios permitidas pela lista de bloqueio (`aws/policy.py`). O que não está
+  sem parâmetros obrigatórios permitidas pela lista de bloqueio (`clouds/aws/policy.py`). O que não está
   no catálogo aparece como ❓ **Não classificado**, com o ARN ou ID que a API devolveu. Os tipos do
   catálogo abaixo são **identificados**: têm ID, nome, ARN, tags e tipo Terraform conhecidos.
 - **Conversão** (Fase 2+): só os tiers com conversor geram Terraform. Os demais tipos do catálogo aparecem como

@@ -2,7 +2,7 @@
 
 Toda chamada feita por qualquer cliente criado a partir da sessão passa pelo evento
 ``before-parameter-build`` do botocore, antes de a requisição ser montada ou assinada. Se a
-operação não for permitida por :func:`terraformizando.aws.policy.deny_reason`, o guarda levanta
+operação não for permitida por :func:`terraformizando.clouds.aws.policy.deny_reason`, o guarda levanta
 :class:`ReadOnlyViolation` e nada é enviado à AWS.
 """
 
@@ -12,7 +12,7 @@ from typing import Any
 
 import boto3
 
-from terraformizando.aws.policy import AUTH_SERVICES, deny_reason
+from terraformizando.clouds.aws.policy import AUTH_SERVICES, deny_reason
 
 _MARKER = "_terraformizando_guard_installed"
 

@@ -108,7 +108,7 @@ class Catalog:
 
 def load_catalog() -> Catalog:
     entries: list[CatalogEntry] = []
-    package = resources.files("terraformizando.catalog")
+    package = resources.files("terraformizando.clouds.aws.catalog")
     for path in sorted(package.iterdir(), key=lambda p: p.name):
         if not path.name.endswith(".yaml"):
             continue

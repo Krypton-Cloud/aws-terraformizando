@@ -1,12 +1,12 @@
-from terraformizando.auth.connection import Connection, connect, list_enabled_regions
-from terraformizando.auth.errors import (
+from terraformizando.clouds.aws.auth.connection import Connection, connect, list_enabled_regions
+from terraformizando.clouds.aws.auth.errors import (
     AccountMismatchError,
     AuthError,
     ProfileNotFoundError,
     SsoLoginRequiredError,
     UnsupportedProfileError,
 )
-from terraformizando.auth.profiles import ProfileInfo, ProfileKind, get_profile, list_profiles
+from terraformizando.clouds.aws.auth.profiles import ProfileInfo, ProfileKind, get_profile, list_profiles
 
 __all__ = [
     "AccountMismatchError",

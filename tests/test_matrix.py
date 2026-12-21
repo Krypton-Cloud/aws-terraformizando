@@ -8,7 +8,7 @@ from pathlib import Path
 from typer.testing import CliRunner
 
 from terraformizando.cli.app import app
-from terraformizando.discovery.catalog import load_catalog
+from terraformizando.clouds.aws.discovery.catalog import load_catalog
 from terraformizando.generate import selection
 from terraformizando.inventory import matrix
 

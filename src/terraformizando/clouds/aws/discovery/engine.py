@@ -37,10 +37,8 @@ from botocore.exceptions import (
     UnknownEndpointError,
 )
 
-from terraformizando.aws.guard import ReadOnlyViolation
-from terraformizando.aws.policy import GENERIC_PARAM_OVERRIDES, discovery_skip_reason, service_skip_reason
-from terraformizando.discovery.catalog import Catalog, CatalogEntry
-from terraformizando.discovery.extract import (
+from terraformizando.clouds.aws.discovery.catalog import Catalog, CatalogEntry
+from terraformizando.clouds.aws.discovery.extract import (
     as_ctx,
     as_str,
     auto_tags,
@@ -49,8 +47,10 @@ from terraformizando.discovery.extract import (
     normalize_tags,
     search,
 )
-from terraformizando.discovery.sanitize import sanitize
-from terraformizando.discovery.scopes import GLOBAL_ENTRY_REGION, GLOBAL_SERVICES, is_global_service
+from terraformizando.clouds.aws.discovery.sanitize import sanitize
+from terraformizando.clouds.aws.discovery.scopes import GLOBAL_ENTRY_REGION, GLOBAL_SERVICES, is_global_service
+from terraformizando.clouds.aws.guard import ReadOnlyViolation
+from terraformizando.clouds.aws.policy import GENERIC_PARAM_OVERRIDES, discovery_skip_reason, service_skip_reason
 from terraformizando.inventory.models import (
     GLOBAL_CONTEXT,
     CallOutcome,

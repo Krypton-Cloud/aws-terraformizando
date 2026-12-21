@@ -5,9 +5,9 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from terraformizando import __version__
-from terraformizando.auth.connection import Connection
-from terraformizando.discovery.catalog import Catalog, load_catalog
-from terraformizando.discovery.engine import DiscoveryEngine, ProgressCallback
+from terraformizando.clouds.aws.auth.connection import Connection
+from terraformizando.clouds.aws.discovery.catalog import Catalog, load_catalog
+from terraformizando.clouds.aws.discovery.engine import DiscoveryEngine, ProgressCallback
 from terraformizando.inventory.coverage import classify_all
 from terraformizando.inventory.models import DiscoveryMeta, DiscoveryResult
 

@@ -3,7 +3,7 @@
 Duas camadas:
 
 * :func:`deny_reason` — regra de **segurança**. Aplicada por um guarda instalado na sessão
-  boto3 (:mod:`terraformizando.aws.guard`): qualquer chamada negada aqui levanta erro antes de
+  boto3 (:mod:`terraformizando.clouds.aws.guard`): qualquer chamada negada aqui levanta erro antes de
   sair da máquina. Cobre escrita, serviços que exigem habilitação ou cobram, e leitura de
   dados/segredos.
 * :func:`discovery_skip_reason` — regra de **relevância** da descoberta genérica. Operações

@@ -15,10 +15,10 @@ from botocore.exceptions import (
 )
 from pydantic import BaseModel, ConfigDict
 
-from terraformizando.auth.errors import AccountMismatchError, AuthError, SsoLoginRequiredError
-from terraformizando.auth.profiles import ProfileInfo, ProfileKind, get_profile
-from terraformizando.aws import BOTO_CONFIG
-from terraformizando.aws.guard import install_read_only_guard
+from terraformizando.clouds.aws import BOTO_CONFIG
+from terraformizando.clouds.aws.auth.errors import AccountMismatchError, AuthError, SsoLoginRequiredError
+from terraformizando.clouds.aws.auth.profiles import ProfileInfo, ProfileKind, get_profile
+from terraformizando.clouds.aws.guard import install_read_only_guard
 
 log = logging.getLogger(__name__)
 

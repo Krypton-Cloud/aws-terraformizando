@@ -17,7 +17,7 @@ def test_non_interactive_missing_params_exit_2_without_aws(monkeypatch):
 
 
 def test_env_vars_satisfy_required_params(monkeypatch):
-    from terraformizando.auth import AuthError
+    from terraformizando.clouds.aws.auth import AuthError
 
     def fake_connect(*_a, **_k):
         raise AuthError("perfil inválido")

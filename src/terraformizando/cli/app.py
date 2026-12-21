@@ -17,7 +17,8 @@ from rich.progress import BarColumn, MofNCompleteColumn, Progress, SpinnerColumn
 from rich.table import Table
 
 from terraformizando import __version__
-from terraformizando.auth import (
+from terraformizando.cli.params import ExitCode, fail, parse_csv, require_non_interactive, resolve_regions
+from terraformizando.clouds.aws.auth import (
     AccountMismatchError,
     AuthError,
     Connection,
@@ -26,10 +27,9 @@ from terraformizando.auth import (
     list_enabled_regions,
     list_profiles,
 )
-from terraformizando.aws.guard import ReadOnlyViolation
-from terraformizando.cli.params import ExitCode, fail, parse_csv, require_non_interactive, resolve_regions
-from terraformizando.discovery.catalog import load_catalog
-from terraformizando.discovery.runner import run_discovery
+from terraformizando.clouds.aws.discovery.catalog import load_catalog
+from terraformizando.clouds.aws.discovery.runner import run_discovery
+from terraformizando.clouds.aws.guard import ReadOnlyViolation
 from terraformizando.doctor import CheckStatus, run_checks
 from terraformizando.generate.pipeline import TerraformVersionMismatch, revalidate, run_generation
 from terraformizando.generate.selection import (

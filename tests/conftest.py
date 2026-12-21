@@ -3,8 +3,8 @@ import os
 import boto3
 import pytest
 
-from terraformizando.aws import BOTO_CONFIG
-from terraformizando.aws.guard import install_read_only_guard
+from terraformizando.clouds.aws import BOTO_CONFIG
+from terraformizando.clouds.aws.guard import install_read_only_guard
 
 
 @pytest.fixture(autouse=True)

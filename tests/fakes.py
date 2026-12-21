@@ -6,8 +6,8 @@ import botocore.session
 from botocore import xform_name
 from botocore.exceptions import ClientError
 
-from terraformizando.aws.guard import ReadOnlyViolation
-from terraformizando.aws.policy import deny_reason
+from terraformizando.clouds.aws.guard import ReadOnlyViolation
+from terraformizando.clouds.aws.policy import deny_reason
 
 _BOTOCORE = botocore.session.get_session()
 

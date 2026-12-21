@@ -7,7 +7,7 @@ from enum import StrEnum
 import botocore.session
 from pydantic import BaseModel
 
-from terraformizando.auth.errors import ProfileNotFoundError, UnsupportedProfileError
+from terraformizando.clouds.aws.auth.errors import ProfileNotFoundError, UnsupportedProfileError
 
 
 class ProfileKind(StrEnum):

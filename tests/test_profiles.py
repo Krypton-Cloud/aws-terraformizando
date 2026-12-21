@@ -1,7 +1,7 @@
 import pytest
 
-from terraformizando.auth import ProfileKind, UnsupportedProfileError, get_profile, list_profiles
-from terraformizando.auth.errors import ProfileNotFoundError
+from terraformizando.clouds.aws.auth import ProfileKind, UnsupportedProfileError, get_profile, list_profiles
+from terraformizando.clouds.aws.auth.errors import ProfileNotFoundError
 
 CONFIG = """
 [profile cliente-sso]
@@ -84,7 +84,7 @@ def test_doctor_flags_sections_without_profile_prefix(tmp_path):
 def test_invalid_static_key_hint():
     from botocore.exceptions import ClientError
 
-    from terraformizando.auth.connection import _auth_hint
+    from terraformizando.clouds.aws.auth.connection import _auth_hint
 
     exc = ClientError({"Error": {"Code": "InvalidClientTokenId", "Message": "x"}}, "GetCallerIdentity")
     assert "aws configure --profile p" in _auth_hint(exc, "p")

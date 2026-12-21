@@ -1,4 +1,4 @@
-from terraformizando.discovery.sanitize import REDACTED, sanitize
+from terraformizando.clouds.aws.discovery.sanitize import REDACTED, sanitize
 
 
 def test_lambda_environment_values_removed():
