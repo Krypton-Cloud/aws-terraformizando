@@ -43,7 +43,7 @@ Medi as referências a AWS em cada módulo atual (cerca de 5.200 linhas). A divi
 | **Por nuvem** | `auth/`, `aws/guard.py`, `aws/policy.py`, `discovery/*`, `catalog/*.yaml` | Reescrito para cada nuvem, com a mesma interface |
 
 ```
-terraformizando/
+infrascribe/
 ├── core/            # pipeline, HCL, validação, seleção, README, diagramas, CLI
 └── clouds/
     ├── aws/         # o código atual: boto3, guard, policy, catálogo, regras do provider aws
@@ -102,7 +102,7 @@ Confirmadas em 2026-12-21 (registro em [05 - Decisões](05-decisoes-e-pendencias
 
 | ID | Tema | Pergunta | Decisão |
 |---|---|---|---|
-| A-28 (era D-13) | Produto | Um pacote com `--cloud aws\|azure\|gcp`, ou uma ferramenta por nuvem? O repositório continua `aws-terraformizando`? | Um pacote só (`terraformizando`, comando `tfz`), com núcleo comum. Renomear o repositório para `terraformizando`; o GitHub redireciona o nome antigo |
+| A-28 (era D-13) | Produto | Um pacote com `--cloud aws\|azure\|gcp`, ou uma ferramenta por nuvem? O repositório continua `aws-terraformizando`? | Um pacote só, com núcleo comum. Nome: **Infrascribe** (pacote `infrascribe`, comando `iscribe`, repositório `Krypton-Cloud/infrascribe`); o GitHub redireciona o nome antigo |
 | A-29 (era D-14) | Autenticação GCP | Só o ADC do usuário (`gcloud auth application-default login`) ou também impersonação de service account? | Só ADC do usuário, no espírito de "sem assume role". Impersonação fica fora, como o assume role na AWS |
 | A-30 (era D-15) | Autenticação Azure | `az login` ou login por device code embutido? Um tenant e uma subscription por execução? | `az login` (credencial do Azure CLI), com device code como alternativa. Tenant e subscription explícitos, com `--expected-subscription-id`, como `--expected-account-id` |
 | A-31 (era D-16) | Descoberta GCP | Asset Inventory exige a API habilitada no projeto de onde sai a chamada. Usar o projeto do operador como projeto de cota (nada habilitado no cliente) ou pedir ao cliente? | Projeto de cota do operador (`--quota-project`). Se não houver, varrer só as APIs já habilitadas no projeto do cliente (lista do Service Usage, que é leitura) |
@@ -147,5 +147,5 @@ Confirmadas em 2026-12-21 (registro em [05 - Decisões](05-decisoes-e-pendencias
 3. **Extrair as regras da AWS do `generate/`** para `clouds/aws/rules.py`. O núcleo (`selection`, `naming`, `postprocess`, `diagram`, `readme`, `scaffold`) recebe a nuvem por parâmetro.
 4. **Versões por provider:** `versions.toml` com `[provider.aws]`, pronto para `azurerm` e `google`. O Dockerfile ganha o alvo `runtime-aws` (A-34), e o `runtime` continua apontando para ele.
 5. **CLI com `--cloud`** (padrão `aws`, `TFZ_CLOUD`). Opções da AWS (`--profile`, `--expected-account-id`) só são exigidas quando a nuvem é `aws`. `tfz catalog --cloud`.
-6. **Nome do produto (A-28):** pacote `terraformizando` e imagem `ghcr.io/krypton-cloud/terraformizando` com tags `X.Y.Z-aws` e `aws`. Como nenhuma imagem foi publicada ainda, o nome muda sem quebrar ninguém. A renomeação do repositório no GitHub é feita pelo dono da organização, com aviso a quem já clonou.
+6. **Nome do produto (A-28): Infrascribe.** Pacote `infrascribe`, comando `iscribe` (com `tfz` mantido como alias por uma versão, avisando que vai sair), variáveis `ISCRIBE_*` aceitando as `TFZ_*` antigas, imagem `ghcr.io/krypton-cloud/infrascribe` com tags `X.Y.Z-aws` e `aws`, READMEs e docs com a frase "Infrascribe — o as-built da sua nuvem, em código". Como nenhuma imagem foi publicada ainda, o nome muda sem quebrar ninguém. A renomeação do repositório no GitHub é feita pelo dono da organização, com aviso a quem já clonou.
 7. **Validação final** pelo critério de pronto acima, com a comparação byte a byte contra uma geração de referência feita antes do passo 1.
