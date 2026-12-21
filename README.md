@@ -63,6 +63,8 @@ uv run tfz discover --non-interactive \
 | [07 - Versões](docs/07-versoes.md) | Versões de Terraform, provider e Python de referência |
 | [08 - Desenvolvimento](docs/08-desenvolvimento.md) | Testes, estrutura do código, como adicionar tipos ao catálogo |
 | [09 - Imagem oficial](docs/09-container.md) | Ambiente de referência em container, devcontainer, CI e publicação |
+| [10 - Cobertura de serviços](docs/10-cobertura.md) | Matriz gerada do catálogo: o que é identificado, o que converte e o que já foi validado (`tfz catalog`) |
+| [11 - GCP e Azure](docs/11-multicloud.md) | Arquitetura multicloud aprovada, fases M0–M4 e decisões A-28 a A-35 |
 
 ## Stack
 
