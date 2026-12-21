@@ -2,54 +2,66 @@
 
 ## Visão geral dos componentes
 
+O código tem um **núcleo comum**, que não conhece nenhuma nuvem, e uma **camada por nuvem** em `clouds/<nuvem>/` ([11 - Multicloud](11-multicloud.md)). O que o núcleo precisa saber de uma nuvem chega por um `CloudRules` (`cloud.py`), obtido com `get_rules(nuvem)`. Hoje só existe `clouds/aws/`.
+
 ```
 src/infrascribe/
+├── __init__.py         # versão, nome do produto e endereço do repositório
+├── env.py              # variáveis ISCRIBE_* (aceita as antigas TFZ_*)
+├── cloud.py            # contrato núcleo ↔ nuvem (CloudRules, TerraformProvider), get_rules
+├── versions.toml       # fonte única de versões: Terraform, tflint, imagem e [provider.<nuvem>] (A-27)
+├── doctor.py           # pré-requisitos e versões de referência
 ├── cli/
-│   ├── app.py          # Typer: comandos doctor, connect, discover, report
+│   ├── app.py          # Typer: doctor, catalog, connect, discover, report, generate, run, validate (--cloud)
 │   └── params.py       # parâmetros mínimos obrigatórios, códigos de saída, regiões
 ├── ui/report.py        # relatório de cobertura no terminal (Rich)
-├── auth/
-│   ├── profiles.py     # perfis ~/.aws/config e credentials, classificação, recusa de assume role
-│   └── connection.py   # sessão + guarda, GetCallerIdentity, alias, regiões habilitadas
-├── aws/
-│   ├── policy.py       # regras de segurança (deny_reason) e de relevância (discovery_skip_reason)
-│   └── guard.py        # guarda de somente leitura instalado na sessão boto3
-├── discovery/
-│   ├── engine.py       # motor: global → regiões, catálogo, genérico, Tagging API, deduplicação
-│   ├── catalog.py      # modelo e carregamento do catálogo
-│   ├── extract.py      # extração de itens/IDs/tags das respostas
-│   ├── sanitize.py     # remoção de valores sensíveis antes de gravar
-│   ├── scopes.py       # serviços globais e região de endpoint
-│   └── runner.py       # monta o motor a partir da conexão e produz o DiscoveryResult
-├── catalog/*.yaml      # catálogo de tipos (um arquivo por serviço, Tiers 1–8)
 ├── inventory/
-│   ├── models.py       # InventoryItem, CallRecord, DiscoveryResult (pydantic)
+│   ├── models.py       # InventoryItem, CallRecord, DiscoveryResult (pydantic; cloud, scope_id)
 │   ├── coverage.py     # status de cobertura e agregações; IMPLEMENTED_TIERS
+│   ├── matrix.py       # matriz de cobertura (iscribe catalog, docs/10)
 │   └── store.py        # diretório de saída, discovery.json, coverage-report.md
-├── versions.toml       # fonte única de versões (Terraform, provider, tflint, imagem), A-27
-└── doctor.py           # pré-requisitos e versões de referência
+├── generate/           # núcleo da geração (abaixo)
+└── clouds/
+    └── aws/
+        ├── __init__.py     # configuração do boto3 (user agent, retries)
+        ├── auth/
+        │   ├── profiles.py     # perfis ~/.aws/config e credentials, classificação, recusa de assume role
+        │   └── connection.py   # sessão + guarda, GetCallerIdentity, alias, regiões habilitadas
+        ├── policy.py       # regras de segurança (deny_reason) e de relevância (discovery_skip_reason)
+        ├── guard.py        # guarda de somente leitura instalado na sessão boto3
+        ├── discovery/
+        │   ├── engine.py       # motor: global → regiões, catálogo, genérico, Tagging API, deduplicação
+        │   ├── catalog.py      # modelo e carregamento do catálogo
+        │   ├── extract.py      # extração de itens/IDs/tags das respostas
+        │   ├── sanitize.py     # remoção de valores sensíveis antes de gravar
+        │   ├── scopes.py       # serviços globais e região de endpoint
+        │   └── runner.py       # monta o motor a partir da conexão e produz o DiscoveryResult
+        ├── catalog/*.yaml  # catálogo de tipos (um arquivo por serviço, Tiers 1–8)
+        ├── rules.py        # CloudRules da AWS: ordem, VPC de cada item, IDs de importação, derivados,
+        │                   #   nomes padrão, arquivos por serviço, provider/backend/tflint, textos do README
+        └── diagram.py      # topologia AWS dos diagramas PNG/SVG e do Mermaid do README
 ```
 
-Fase 2, em `generate/`:
+Núcleo da geração, em `generate/` (recebe a nuvem da seleção e usa as regras dela):
 
 ```
 generate/
-├── selection.py    # seleção, dependências automáticas (D-05), associações derivadas, selection.json
-├── naming.py       # nomes Terraform (D-03)
-├── versions.py     # lê versions.toml; checagem de versão do Terraform e ambiente (imagem/local)
+├── selection.py    # seleção, dependências automáticas (D-05), selection.json
+├── naming.py       # nomes Terraform (D-03); nomes de recursos padrão vêm da nuvem
+├── versions.py     # lê versions.toml (PROVIDERS por nuvem); checagem do Terraform e ambiente (imagem/local)
 ├── scaffold.py     # versions.tf, providers.tf, backend.tf (D-06), imports.tf, .tflint.hcl, lock de referência
 ├── terraform.py    # execução do Terraform com trava de somente leitura
 ├── hcl.py          # leitura e edição do HCL gerado (strings, interpolações, heredocs)
 ├── postprocess.py  # limpeza, referências, variáveis, sensíveis (D-12), um arquivo por serviço
 ├── validate.py     # fmt, validate, tflint, plan + validation-report.md
 ├── readme.py       # README PT-BR com diagrama Mermaid por região
-│   ├── diagram.py      # diagramas PNG/SVG com ícones AWS (biblioteca diagrams + Graphviz)
+├── diagram.py      # orquestra os diagramas PNG/SVG (Graphviz, SVG portátil); o desenho é da nuvem
 └── pipeline.py     # orquestra tudo por contexto
 ```
 
 `terraform.py` só executa `version`, `init`, `plan`, `show`, `validate`, `fmt` e `providers`, recusa `-auto-approve`, `-destroy` e `-refresh-only`, e remove credenciais estáticas do ambiente para que o Terraform use apenas o perfil validado.
 
-Somente `auth` cria a sessão boto3, sempre com o guarda de somente leitura instalado antes de qualquer cliente; os demais módulos recebem a conexão já validada.
+Somente `clouds/aws/auth` cria a sessão boto3, sempre com o guarda de somente leitura instalado antes de qualquer cliente; os demais módulos recebem a conexão já validada.
 
 ## Motor de descoberta
 

@@ -1,7 +1,7 @@
 # 11 - GCP e Azure
 
 > **Status (2026-12-21):** proposta aprovada; as decisões D-13 a D-20 foram confirmadas como A-28 a A-35.
-> Nada de GCP ou Azure está implementado. Próximo passo: Fase M0 (núcleo comum), detalhada no fim deste documento.
+> Nada de GCP ou Azure está implementado. A Fase M0 (núcleo comum) foi concluída em 2026-12-21 (resultado no fim deste documento); a próxima é a M1 (Azure, descoberta).
 
 ## Objetivo
 
@@ -42,9 +42,13 @@ Medi as referências a AWS em cada módulo atual (cerca de 5.200 linhas). A divi
 | **Núcleo com contrato por nuvem** | `inventory/models.py` (`account_id`, `arn` → `scope_id`, `resource_id`), `generate/selection.py`, `generate/naming.py`, `generate/postprocess.py`, `generate/readme.py`, `generate/diagram.py`, `generate/scaffold.py`, `cli/app.py` | A lógica geral fica; o que é da AWS (dependências da VPC, recursos derivados, IDs de importação, regras de ID para referência, ícones, bloco `provider`) vira regra da nuvem |
 | **Por nuvem** | `auth/`, `aws/guard.py`, `aws/policy.py`, `discovery/*`, `catalog/*.yaml` | Reescrito para cada nuvem, com a mesma interface |
 
+Estrutura depois da M0 (o núcleo ficou nos pacotes que já existiam, sem um diretório `core/`; detalhes em [02 - Arquitetura](02-arquitetura.md)):
+
 ```
-infrascribe/
-├── core/            # pipeline, HCL, validação, seleção, README, diagramas, CLI
+src/infrascribe/
+├── cloud.py         # contrato núcleo ↔ nuvem (CloudRules), get_rules
+├── generate/        # núcleo: seleção, HCL, pós-processamento, validação, README, diagramas, pipeline
+├── inventory/ ui/ cli/
 └── clouds/
     ├── aws/         # o código atual: boto3, guard, policy, catálogo, regras do provider aws
     ├── azure/       # Resource Graph + ARM (azure-identity, azure-mgmt-resourcegraph)
@@ -87,10 +91,10 @@ Em GCP, rede, rotas e firewall vão para o contexto `global` e as subnets ficam 
 
 | Fase | Entrega | Critério de pronto |
 |---|---|---|
-| **M0 - Núcleo comum** | Separar núcleo e `clouds/aws` sem mudar comportamento; `--cloud aws` como padrão | Suíte inteira verde e o mesmo plan sem alterações na conta real (hoje: 39 importações) |
-| **M1 - Azure, descoberta** | Login, escolha de subscription e regiões, trava de leitura, Resource Graph, relatório de cobertura | `tfz discover --cloud azure` lista a subscription inteira só com chamadas de leitura |
+| **M0 - Núcleo comum** ✅ | Separar núcleo e `clouds/aws` sem mudar comportamento; `--cloud aws` como padrão | Suíte inteira verde e o mesmo plan sem alterações na conta real (39 importações). Concluída em 2026-12-21 |
+| **M1 - Azure, descoberta** | Login, escolha de subscription e regiões, trava de leitura, Resource Graph, relatório de cobertura | `iscribe discover --cloud azure` lista a subscription inteira só com chamadas de leitura |
 | **M2 - Azure, Tier 1 (rede)** | Resource groups, VNets, subnets, NSGs e regras, route tables, public IPs, NAT gateway, peerings, private endpoints, diagramas | Plan sem alterações numa subscription real |
-| **M3 - GCP, descoberta** | ADC, projeto e regiões, trava de leitura, Asset Inventory | `tfz discover --cloud gcp` lista o projeto inteiro |
+| **M3 - GCP, descoberta** | ADC, projeto e regiões, trava de leitura, Asset Inventory | `iscribe discover --cloud gcp` lista o projeto inteiro |
 | **M4 - GCP, Tier 1 (rede)** | Redes, subnets, firewall, rotas, Cloud Router/NAT, endereços, peering, rede `default` | Plan sem alterações num projeto real |
 | Depois | Tiers 2+ de cada nuvem, guiados pelo relatório de cobertura de clientes reais | Como na AWS |
 
@@ -127,7 +131,7 @@ Confirmadas em 2026-12-21 (registro em [05 - Decisões](05-decisoes-e-pendencias
 - na conta real de referência, pela imagem: `39 to import, 0 to add, 0 to change, 0 to destroy`;
 - os `.tf` e `.tfvars` gerados **idênticos byte a byte** aos de antes da M0 (só os metadados do README podem mudar).
 
-### Contrato de cada nuvem (`core/cloud.py`)
+### Contrato de cada nuvem (`cloud.py`)
 
 | Parte | O que a nuvem fornece | Hoje, na AWS |
 |---|---|---|
@@ -149,3 +153,14 @@ Confirmadas em 2026-12-21 (registro em [05 - Decisões](05-decisoes-e-pendencias
 5. **CLI com `--cloud`** (padrão `aws`, `TFZ_CLOUD`). Opções da AWS (`--profile`, `--expected-account-id`) só são exigidas quando a nuvem é `aws`. `tfz catalog --cloud`.
 6. **Nome do produto (A-28): Infrascribe.** Pacote `infrascribe`, comando `iscribe` (com `tfz` mantido como alias por uma versão, avisando que vai sair), variáveis `ISCRIBE_*` aceitando as `TFZ_*` antigas, imagem `ghcr.io/krypton-cloud/infrascribe` com tags `X.Y.Z-aws` e `aws`, READMEs e docs com a frase "Infrascribe — o as-built da sua nuvem, em código". Como nenhuma imagem foi publicada ainda, o nome muda sem quebrar ninguém. A renomeação do repositório no GitHub é feita pelo dono da organização, com aviso a quem já clonou.
 7. **Validação final** pelo critério de pronto acima, com a comparação byte a byte contra uma geração de referência feita antes do passo 1.
+
+### Resultado (2026-12-21)
+
+Os sete passos viraram um commit cada, com a suíte verde em todos. Na conta real de referência, gerando pela imagem a partir da mesma descoberta:
+
+- `39 to import, 0 to add, 0 to change, 0 to destroy`, com fmt, validate e tflint ✅;
+- `.tf`, `.tfvars`, `.tflint.hcl` e `.terraform.lock.hcl` **idênticos byte a byte** à geração de referência; o README muda só no nome do produto e na data;
+- `docs/10-cobertura.md` igual, exceto o comando citado no cabeçalho (`iscribe catalog`).
+
+A comparação revelou um defeito anterior à M0: duas gerações seguidas da mesma descoberta podiam diferir, porque o `generate-config-out` muda a ordem dos recursos a cada execução e o pós-processamento seguia essa ordem (num ciclo de referências entre dois security groups, o lado que ficava literal mudava, e também a ordem das variáveis). Corrigido num commit à parte: o pós-processamento segue a ordem da seleção, e a referência da comparação foi gerada pelo código de antes da M0 com só essa correção aplicada.
+
