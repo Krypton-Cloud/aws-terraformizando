@@ -65,6 +65,7 @@ Cada flag também pode vir da variável de ambiente indicada.
 | Flag | Padrão | Descrição |
 |---|---|---|
 | `--non-interactive` | desligado | Ativa o modo não interativo |
+| `--cloud` (`TFZ_CLOUD`) | `aws` | Nuvem de origem, em `connect`, `discover`, `run` e `catalog`. Hoje só `aws`; `azure` e `gcp` chegam nas fases M1–M4 ([11 - Multicloud](11-multicloud.md)). Outro valor termina com código `2` antes de qualquer chamada. `generate`, `report` e `validate` leem a nuvem da execução salva. `--profile` e `--expected-account-id` valem só para `aws` |
 | `--expected-account-id` | — | Aborta se a conta do perfil for diferente (proteção contra perfil errado). **Recomendado** em automação |
 | `--include-services` / `--exclude-services` | todos | Filtra serviços (ex.: `ec2,s3`) |
 | `--include-tags` | — | Filtra por tag (`Env=prod`) |

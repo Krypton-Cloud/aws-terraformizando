@@ -45,3 +45,22 @@ def test_resolve_regions():
     assert resolve_regions("us-east-1, sa-east-1,us-east-1", enabled) == ["us-east-1", "sa-east-1"]
     with pytest.raises(typer.Exit):
         resolve_regions("eu-west-9", enabled)
+
+
+def test_unsupported_cloud_fails_before_any_call(monkeypatch):
+    called = []
+    monkeypatch.setattr(cli, "connect", lambda *a, **k: called.append(1))
+    for command in (["discover", "--non-interactive"], ["run", "--non-interactive"], ["connect"], ["catalog"]):
+        result = runner.invoke(cli.app, [*command, "--cloud", "azure"])
+        assert result.exit_code == 2, command
+        assert "ainda não suportada" in result.output
+    result = runner.invoke(cli.app, ["discover", "--non-interactive"], env={"TFZ_CLOUD": "gcp"})
+    assert result.exit_code == 2 and "'gcp'" in result.output
+    assert not called
+
+
+def test_aws_is_the_default_cloud():
+    explicit = runner.invoke(cli.app, ["catalog", "--markdown", "--cloud", "aws"])
+    default = runner.invoke(cli.app, ["catalog", "--markdown"])
+    assert explicit.exit_code == default.exit_code == 0
+    assert explicit.output == default.output

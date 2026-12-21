@@ -18,6 +18,7 @@ from rich.table import Table
 
 from terraformizando import __version__
 from terraformizando.cli.params import ExitCode, fail, parse_csv, require_non_interactive, resolve_regions
+from terraformizando.cloud import SUPPORTED_CLOUDS
 from terraformizando.clouds.aws.auth import (
     AccountMismatchError,
     AuthError,
@@ -66,6 +67,14 @@ ExpectedAccountOpt = Annotated[
     str | None,
     typer.Option("--expected-account-id", envvar="TFZ_EXPECTED_ACCOUNT_ID", help="Aborta se a conta for outra."),
 ]
+CloudOpt = Annotated[
+    str,
+    typer.Option(
+        "--cloud",
+        envvar="TFZ_CLOUD",
+        help=f"Nuvem de origem ({', '.join(SUPPORTED_CLOUDS)}). Azure e GCP chegam nas próximas versões.",
+    ),
+]
 NonInteractiveOpt = Annotated[
     bool, typer.Option("--non-interactive", help="Não pergunta nada; exige todos os parâmetros mínimos.")
 ]
@@ -88,6 +97,15 @@ def _root(
 
 
 # ---------------------------------------------------------------- helpers
+
+
+def _check_cloud(cloud: str) -> None:
+    """Falha antes de qualquer chamada externa se a nuvem não tiver camada implementada."""
+    if cloud not in SUPPORTED_CLOUDS:
+        fail(
+            f"nuvem '{cloud}' ainda não suportada. Disponíveis: {', '.join(SUPPORTED_CLOUDS)}.",
+            ExitCode.MISSING_PARAMS,
+        )
 
 
 def _setup_logging(level: str, log_file: Path | None = None) -> None:
@@ -227,8 +245,10 @@ def catalog_cmd(
     markdown: Annotated[
         bool, typer.Option("--markdown", help="Imprime o Markdown de docs/10-cobertura.md em vez da tabela.")
     ] = False,
+    cloud: CloudOpt = "aws",
 ) -> None:
-    """Mostra a cobertura de serviços: tipos do catálogo, recurso Terraform e se já converte. Não acessa a AWS."""
+    """Mostra a cobertura de serviços: tipos do catálogo, recurso Terraform e se já converte. Não acessa a nuvem."""
+    _check_cloud(cloud)
     catalog = load_catalog()
     if markdown:
         typer.echo(render_markdown(catalog), nl=False)
@@ -246,13 +266,15 @@ def catalog_cmd(
 def connect_cmd(
     profile: ProfileOpt = None,
     expected_account_id: ExpectedAccountOpt = None,
+    cloud: CloudOpt = "aws",
     non_interactive: NonInteractiveOpt = False,
 ) -> None:
     """Valida perfil, sessão SSO e identidade; mostra conta, alias e regiões habilitadas."""
+    _check_cloud(cloud)
     _setup_logging("warning")
     interactive = not non_interactive
     if not interactive:
-        require_non_interactive({"--profile": (profile, "TFZ_PROFILE")})
+        require_non_interactive(_auth_required(cloud, profile))
     profile = profile or _choose_profile()
     conn = _connect(profile, expected_account_id, interactive)
     _print_identity(conn)
@@ -281,14 +303,16 @@ def discover(
     ] = None,
     exclude_services: Annotated[str | None, typer.Option("--exclude-services", help="Ignora estes serviços.")] = None,
     max_workers: Annotated[int, typer.Option("--max-workers", min=1, max=32, help="Paralelismo por região.")] = 8,
+    cloud: CloudOpt = "aws",
     non_interactive: NonInteractiveOpt = False,
     log_level: LogLevelOpt = "info",
 ) -> None:
     """Conecta, lista TODOS os recursos listáveis e mostra o relatório de cobertura."""
+    _check_cloud(cloud)
     _setup_logging(log_level)
     interactive = not non_interactive
     if not interactive:
-        require_non_interactive(_discover_required(profile, regions, client_name, operator_name, output_dir))
+        require_non_interactive(_discover_required(cloud, profile, regions, client_name, operator_name, output_dir))
     _run_discover(
         profile,
         regions,
@@ -304,9 +328,15 @@ def discover(
     )
 
 
-def _discover_required(profile, regions, client_name, operator_name, output_dir) -> dict:
-    return {
-        "--profile": (profile, "TFZ_PROFILE"),
+def _auth_required(cloud: str, profile: str | None) -> dict:
+    """Parâmetros de autenticação obrigatórios no modo não interativo, por nuvem."""
+    if cloud == "aws":
+        return {"--profile": (profile, "TFZ_PROFILE")}
+    return {}
+
+
+def _discover_required(cloud, profile, regions, client_name, operator_name, output_dir) -> dict:
+    return _auth_required(cloud, profile) | {
         "--regions": (regions, "TFZ_REGIONS"),
         "--client-name": (client_name, "TFZ_CLIENT_NAME"),
         "--operator-name": (operator_name, "TFZ_OPERATOR_NAME"),
@@ -522,7 +552,9 @@ def _run_generate(
                     )
                 )
             )
-        selection = build_selection(result, make_filter(parse_csv(contexts), types, parse_csv(vpcs)))
+        selection = build_selection(
+            result, make_filter(parse_csv(contexts), types, parse_csv(vpcs), cloud=result.meta.cloud)
+        )
     if not selection.entries:
         fail("o filtro não selecionou nenhum recurso.", ExitCode.MISSING_PARAMS)
 
@@ -633,16 +665,18 @@ def run(
         bool, typer.Option("--skip-validation", help="Não roda fmt/validate/tflint/plan no fim.")
     ] = False,
     git_init: Annotated[bool, typer.Option("--git-init", help="git init + commit inicial na saída (D-11).")] = False,
+    cloud: CloudOpt = "aws",
     non_interactive: NonInteractiveOpt = False,
     log_level: LogLevelOpt = "info",
 ) -> None:
     """Pipeline completo num comando: discover + generate + validate (nunca apply)."""
+    _check_cloud(cloud)
     _setup_logging(log_level)
     interactive = not non_interactive
     if not interactive:
         # Tudo validado antes da primeira chamada à AWS.
         require_non_interactive(
-            _discover_required(profile, regions, client_name, operator_name, output_dir)
+            _discover_required(cloud, profile, regions, client_name, operator_name, output_dir)
             | _generate_required(selection_opt, yes)
         )
     result, run_dir = _run_discover(
