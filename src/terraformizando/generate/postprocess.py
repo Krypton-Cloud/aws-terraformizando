@@ -236,7 +236,12 @@ def process(text: str, entries: list[SelectionEntry], context: str, cloud: str =
     rules = get_rules(cloud)
     out = ProcessedContext()
     by_address = {e.address: e for e in entries}
-    resources = [r for r in hcl.parse_resources(text) if r.address in by_address]
+    # Ordem da seleção, não a do arquivo gerado: o ``generate-config-out`` muda a ordem dos recursos a
+    # cada execução, e dela dependem o lado que vira literal num ciclo e a ordem das variáveis.
+    order = {e.address: i for i, e in enumerate(entries)}
+    resources = sorted(
+        (r for r in hcl.parse_resources(text) if r.address in by_address), key=lambda r: order[r.address]
+    )
     generated = {r.address for r in resources}
     out.missing = [e.address for e in entries if e.address not in generated]
 
@@ -293,8 +298,7 @@ def process(text: str, entries: list[SelectionEntry], context: str, cloud: str =
                     st.lines, _ = hcl.replace_literals(st.lines, zones)
 
     # 5. Um arquivo por serviço, na ordem da seleção
-    order = {e.address: i for i, e in enumerate(entries)}
-    for res in sorted(resources, key=lambda r: order[r.address]):
+    for res in resources:
         entry = by_address[res.address]
         filename = rules.service_files.get((entry.service, entry.tier or 0), f"{entry.service}.tf")
         header = (

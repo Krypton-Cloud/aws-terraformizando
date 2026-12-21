@@ -160,6 +160,20 @@ def test_postprocess_variables_and_sensitive():
     assert "sensitive   = true" in variables
 
 
+def test_postprocess_does_not_depend_on_generated_file_order():
+    """O ``generate-config-out`` muda a ordem dos recursos a cada execução; a saída não pode mudar junto."""
+    from terraformizando.generate import hcl
+
+    _, entries = _processed()
+    text = _generated()
+    shuffled = "\n".join(r.render() for r in reversed(hcl.parse_resources(text)))
+    a = postprocess.process(text, entries, "us-east-1")
+    b = postprocess.process(shuffled, entries, "us-east-1")
+    assert a.files == b.files
+    assert [v.name for v in a.variables] == [v.name for v in b.variables]
+    assert a.kept_literals == b.kept_literals
+
+
 def test_postprocess_reports_missing():
     result = discovery()
     sel = build_selection(result)
