@@ -13,8 +13,50 @@ from infrascribe.inventory.models import (
     ItemStatus,
 )
 
-#: Tiers cujos conversores já existem. Fase 2: Tier 1 (rede).
-IMPLEMENTED_TIERS: frozenset[int] = frozenset({1})
+#: Tiers cujos conversores já existem, por nuvem. AWS: Tier 1 (rede). Azure: nenhum até a M2.
+IMPLEMENTED_TIERS_BY_CLOUD: dict[str, frozenset[int]] = {
+    "aws": frozenset({1}),
+    "azure": frozenset(),
+}
+#: Os da AWS (nuvem padrão).
+IMPLEMENTED_TIERS: frozenset[int] = IMPLEMENTED_TIERS_BY_CLOUD["aws"]
+#: Nome da nuvem nos motivos do relatório.
+CLOUD_LABELS = {"aws": "AWS", "azure": "Azure", "gcp": "Google Cloud"}
+
+
+SCOPE_LABELS = {"aws": "Conta", "azure": "Subscription", "gcp": "Projeto"}
+#: Exemplo de recurso criado pela própria nuvem, para a legenda do relatório.
+MANAGED_EXAMPLES = {"aws": "VPC default", "azure": "Network Watcher, NetworkWatcherRG", "gcp": "rede default"}
+
+
+#: "pela AWS", "pelo Azure": o artigo muda com a nuvem.
+_BY = {"aws": ("pela", "própria"), "azure": ("pelo", "próprio"), "gcp": ("pelo", "próprio")}
+
+
+def by_cloud(cloud: str, own: bool = False) -> str:
+    """``by_cloud("azure")`` → "pelo Azure"; com ``own``, "pelo próprio Azure"."""
+    prep, own_word = _BY.get(cloud, ("pela", "própria"))
+    return f"{prep} {own_word + ' ' if own else ''}{cloud_label(cloud)}"
+
+
+def cloud_label(cloud: str) -> str:
+    return CLOUD_LABELS.get(cloud, cloud)
+
+
+def scope_label(cloud: str) -> str:
+    return SCOPE_LABELS.get(cloud, "Escopo")
+
+
+def auth_label(meta) -> str:
+    """Como a execução se autenticou: perfil (AWS) ou método de login (Azure/GCP)."""
+    if meta.cloud == "aws":
+        return f"Perfil: {meta.profile} ({meta.profile_kind})"
+    return f"Login: {meta.profile_kind or '-'}"
+
+
+def implemented_tiers_for(cloud: str) -> frozenset[int]:
+    return IMPLEMENTED_TIERS_BY_CLOUD.get(cloud, frozenset())
+
 
 STATUS_LABELS = {
     ItemStatus.CONVERTIBLE: "✅ Convertível",
@@ -33,24 +75,31 @@ STATUS_ORDER = [
 ]
 
 
-def classify(item: InventoryItem, implemented_tiers: frozenset[int] = IMPLEMENTED_TIERS) -> InventoryItem:
+def classify(
+    item: InventoryItem, implemented_tiers: frozenset[int] = IMPLEMENTED_TIERS, cloud: str = "aws"
+) -> InventoryItem:
     """Define ``status`` e ``reason`` do item."""
     if item.status is ItemStatus.OUT_OF_SCOPE:
         return item
+    label = CLOUD_LABELS.get(cloud, cloud)
     if item.source is not ItemSource.CATALOG:
         item.status = ItemStatus.UNCLASSIFIED
-        item.reason = (
-            "Encontrado pela Tagging API e não pela varredura"
-            if item.source is ItemSource.TAGGING_API
-            else f"Retorno de {item.service}:{item.operation} ainda não mapeado no catálogo"
-        )
+        if item.source is ItemSource.TAGGING_API:
+            item.reason = "Encontrado pela Tagging API e não pela varredura"
+        elif cloud == "aws":
+            item.reason = f"Retorno de {item.service}:{item.operation} ainda não mapeado no catálogo"
+        else:
+            item.reason = f"Tipo {item.service}/{item.resource_type} ainda não mapeado no catálogo"
         return item
     if item.aws_managed and item.terraform_type is None:
-        item.status, item.reason = ItemStatus.REFERENCE_ONLY, "Gerenciado pela AWS; sem recurso no provider"
+        item.status, item.reason = ItemStatus.REFERENCE_ONLY, f"Gerenciado {by_cloud(cloud)}; sem recurso no provider"
     elif item.terraform_type is None:
-        item.status, item.reason = ItemStatus.NOT_CONVERTIBLE, "Sem recurso equivalente no provider AWS"
+        item.status, item.reason = ItemStatus.NOT_CONVERTIBLE, f"Sem recurso equivalente no provider {label}"
     elif item.aws_managed and not _has_managed_variant(item):
-        item.status, item.reason = ItemStatus.REFERENCE_ONLY, "Gerenciado pela AWS; será gerado como data source"
+        item.status, item.reason = (
+            ItemStatus.REFERENCE_ONLY,
+            f"Gerenciado {by_cloud(cloud)}; será gerado como data source",
+        )
     elif item.tier is not None and item.tier in implemented_tiers:
         item.status, item.reason = ItemStatus.CONVERTIBLE, None
     else:
@@ -64,9 +113,12 @@ def _has_managed_variant(item: InventoryItem) -> bool:
     return tf.startswith("aws_default_") or tf == "aws_iam_service_linked_role"
 
 
-def classify_all(result: DiscoveryResult, implemented_tiers: frozenset[int] = IMPLEMENTED_TIERS) -> None:
+def classify_all(result: DiscoveryResult, implemented_tiers: frozenset[int] | None = None) -> None:
+    cloud = result.meta.cloud
+    if implemented_tiers is None:
+        implemented_tiers = implemented_tiers_for(cloud)
     for item in result.items:
-        classify(item, implemented_tiers)
+        classify(item, implemented_tiers, cloud)
     result.meta.implemented_tiers = sorted(implemented_tiers)
 
 

@@ -17,7 +17,7 @@
   "containerEnv": {
     "ISCRIBE_OUTPUT_DIR": "/workspace/output"
   },
-  "postCreateCommand": "uv sync --locked --all-groups",
+  "postCreateCommand": "uv sync --locked --all-groups --all-extras",
   "customizations": {
     "vscode": {
       "extensions": ["ms-python.python", "charliermarsh.ruff", "hashicorp.terraform"],

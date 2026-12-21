@@ -2,13 +2,15 @@
 
 ## Visão geral dos componentes
 
-O código tem um **núcleo comum**, que não conhece nenhuma nuvem, e uma **camada por nuvem** em `clouds/<nuvem>/` ([11 - Multicloud](11-multicloud.md)). O que o núcleo precisa saber de uma nuvem chega por um `CloudRules` (`cloud.py`), obtido com `get_rules(nuvem)`. Hoje só existe `clouds/aws/`.
+O código tem um **núcleo comum**, que não conhece nenhuma nuvem, e uma **camada por nuvem** em `clouds/<nuvem>/` ([11 - Multicloud](11-multicloud.md)). O que o núcleo precisa saber de uma nuvem chega por um `CloudRules` (`cloud.py`), obtido com `get_rules(nuvem)`. Hoje existem `clouds/aws/` (descoberta e geração) e `clouds/azure/` (só descoberta, M1).
 
 ```
 src/infrascribe/
 ├── __init__.py         # versão, nome do produto e endereço do repositório
 ├── env.py              # variáveis ISCRIBE_* (aceita as antigas TFZ_*)
-├── cloud.py            # contrato núcleo ↔ nuvem (CloudRules, TerraformProvider), get_rules
+├── cloud.py            # contrato núcleo ↔ nuvem (CloudRules, TerraformProvider), get_rules;
+│                       #   DISCOVERY_CLOUDS e GENERATION_CLOUDS
+├── errors.py           # erros comuns às nuvens: ReadOnlyViolation, AuthError, ScopeMismatchError
 ├── versions.toml       # fonte única de versões: Terraform, tflint, imagem e [provider.<nuvem>] (A-27)
 ├── doctor.py           # pré-requisitos e versões de referência
 ├── cli/
@@ -17,29 +19,36 @@ src/infrascribe/
 ├── ui/report.py        # relatório de cobertura no terminal (Rich)
 ├── inventory/
 │   ├── models.py       # InventoryItem, CallRecord, DiscoveryResult (pydantic; cloud, scope_id)
-│   ├── coverage.py     # status de cobertura e agregações; IMPLEMENTED_TIERS
+│   ├── coverage.py     # status de cobertura e agregações; tiers implementados por nuvem
 │   ├── matrix.py       # matriz de cobertura (iscribe catalog, docs/10)
 │   └── store.py        # diretório de saída, discovery.json, coverage-report.md
 ├── generate/           # núcleo da geração (abaixo)
 └── clouds/
-    └── aws/
-        ├── __init__.py     # configuração do boto3 (user agent, retries)
-        ├── auth/
-        │   ├── profiles.py     # perfis ~/.aws/config e credentials, classificação, recusa de assume role
-        │   └── connection.py   # sessão + guarda, GetCallerIdentity, alias, regiões habilitadas
-        ├── policy.py       # regras de segurança (deny_reason) e de relevância (discovery_skip_reason)
-        ├── guard.py        # guarda de somente leitura instalado na sessão boto3
-        ├── discovery/
-        │   ├── engine.py       # motor: global → regiões, catálogo, genérico, Tagging API, deduplicação
-        │   ├── catalog.py      # modelo e carregamento do catálogo
-        │   ├── extract.py      # extração de itens/IDs/tags das respostas
-        │   ├── sanitize.py     # remoção de valores sensíveis antes de gravar
-        │   ├── scopes.py       # serviços globais e região de endpoint
-        │   └── runner.py       # monta o motor a partir da conexão e produz o DiscoveryResult
-        ├── catalog/*.yaml  # catálogo de tipos (um arquivo por serviço, Tiers 1–8)
-        ├── rules.py        # CloudRules da AWS: ordem, VPC de cada item, IDs de importação, derivados,
-        │                   #   nomes padrão, arquivos por serviço, provider/backend/tflint, textos do README
-        └── diagram.py      # topologia AWS dos diagramas PNG/SVG e do Mermaid do README
+    ├── aws/
+    │   ├── __init__.py     # configuração do boto3 (user agent, retries)
+    │   ├── auth/
+    │   │   ├── profiles.py     # perfis ~/.aws/config e credentials, classificação, recusa de assume role
+    │   │   └── connection.py   # sessão + guarda, GetCallerIdentity, alias, regiões habilitadas
+    │   ├── policy.py       # regras de segurança (deny_reason) e de relevância (discovery_skip_reason)
+    │   ├── guard.py        # guarda de somente leitura instalado na sessão boto3
+    │   ├── discovery/
+    │   │   ├── engine.py       # motor: global → regiões, catálogo, genérico, Tagging API, deduplicação
+    │   │   ├── catalog.py      # modelo e carregamento do catálogo
+    │   │   ├── extract.py      # extração de itens/IDs/tags das respostas
+    │   │   ├── sanitize.py     # remoção de valores sensíveis antes de gravar
+    │   │   ├── scopes.py       # serviços globais e região de endpoint
+    │   │   └── runner.py       # monta o motor a partir da conexão e produz o DiscoveryResult
+    │   ├── catalog/*.yaml  # catálogo de tipos (um arquivo por serviço, Tiers 1–8)
+    │   ├── rules.py        # CloudRules da AWS: ordem, VPC de cada item, IDs de importação, derivados,
+    │   │                   #   nomes padrão, arquivos por serviço, provider/backend/tflint, textos do README
+    │   └── diagram.py      # topologia AWS dos diagramas PNG/SVG e do Mermaid do README
+    └── azure/
+        ├── auth.py         # az da imagem ou device code, subscription, identidade, regiões
+        ├── guard.py        # trava de somente leitura (política do pipeline do azure-core)
+        ├── http.py         # cliente do ARM: retry, paginação, Resource Graph
+        ├── catalog.yaml    # tipos do ARM → azurerm, tier, escopo (catalog.py carrega)
+        ├── discovery.py    # Resource Graph → InventoryItem; contextos e itens criados pelo Azure
+        └── sanitize.py     # remoção de valores sensíveis antes de gravar
 ```
 
 Núcleo da geração, em `generate/` (recebe a nuvem da seleção e usa as regras dela):

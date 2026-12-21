@@ -19,8 +19,14 @@ if TYPE_CHECKING:
     from infrascribe.generate.selection import SelectionEntry
     from infrascribe.inventory.models import InventoryItem
 
-#: Nuvens com camada implementada.
-SUPPORTED_CLOUDS = ("aws",)
+#: Nuvens com descoberta implementada (connect, discover, catalog).
+DISCOVERY_CLOUDS = ("aws", "azure")
+#: Nuvens com geração de código implementada (generate, run, validate). Azure entra na M2.
+GENERATION_CLOUDS = ("aws",)
+#: Nuvens em testes: funcionam, mas ainda não são suportadas para uso com clientes (aviso na CLI).
+EXPERIMENTAL_CLOUDS = ("azure", "gcp")
+#: Nome antigo de GENERATION_CLOUDS (nuvens com ``CloudRules``).
+SUPPORTED_CLOUDS = GENERATION_CLOUDS
 
 
 @dataclass(frozen=True)

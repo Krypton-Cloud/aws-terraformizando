@@ -10,6 +10,9 @@ from infrascribe.inventory.coverage import (
     NO_PERMISSION_LABEL,
     STATUS_LABELS,
     STATUS_ORDER,
+    by_cloud,
+    cloud_label,
+    scope_label,
     summarize,
 )
 from infrascribe.inventory.models import DiscoveryResult, ItemStatus
@@ -59,7 +62,8 @@ def save_coverage_markdown(result: DiscoveryResult, run_dir: Path) -> Path:
         "",
         f"- **Cliente:** {meta.client_name}",
         f"- **Operador:** {meta.operator_name}",
-        f"- **Conta:** {meta.scope_id}" + (f" ({meta.scope_alias})" if meta.scope_alias else ""),
+        f"- **Nuvem:** {cloud_label(meta.cloud)}",
+        f"- **{scope_label(meta.cloud)}:** {meta.scope_id}" + (f" ({meta.scope_alias})" if meta.scope_alias else ""),
         f"- **Identidade:** `{meta.identity}`",
         f"- **Regiões:** {', '.join(meta.regions)}",
         f"- **Início:** {meta.started_at.isoformat()}",
@@ -81,7 +85,7 @@ def save_coverage_markdown(result: DiscoveryResult, run_dir: Path) -> Path:
         "",
         "## Recursos por tipo",
         "",
-        "| Contexto | Serviço | Tipo | Terraform | Qtde | Gerenciado pela AWS | Status | Motivo |",
+        f"| Contexto | Serviço | Tipo | Terraform | Qtde | Gerenciado {by_cloud(meta.cloud)} | Status | Motivo |",
         "|---|---|---|---|---:|---:|---|---|",
     ]
     for r in cov.by_type:

@@ -51,7 +51,7 @@ def test_unsupported_cloud_fails_before_any_call(monkeypatch):
     called = []
     monkeypatch.setattr(cli, "connect", lambda *a, **k: called.append(1))
     for command in (["discover", "--non-interactive"], ["run", "--non-interactive"], ["connect"], ["catalog"]):
-        result = runner.invoke(cli.app, [*command, "--cloud", "azure"])
+        result = runner.invoke(cli.app, [*command, "--cloud", "oracle"])
         assert result.exit_code == 2, command
         assert "ainda não suportada" in result.output
     result = runner.invoke(cli.app, ["discover", "--non-interactive"], env={"TFZ_CLOUD": "gcp"})
@@ -90,3 +90,45 @@ def test_legacy_tfz_command_warns(monkeypatch, capsys):
         cli.main_legacy()
     captured = capsys.readouterr()
     assert "iscribe" in captured.err and "Infrascribe" in captured.out
+
+
+def test_azure_generation_is_not_available_yet(monkeypatch):
+    called = []
+    monkeypatch.setattr(cli, "connect", lambda *a, **k: called.append(1))
+    result = runner.invoke(cli.app, ["run", "--cloud", "azure", "--non-interactive"])
+    assert result.exit_code == 2
+    assert "M2" in result.output and "discover --cloud azure" in result.output
+    assert not called
+
+
+def test_azure_discover_requires_subscription_in_non_interactive_mode():
+    result = runner.invoke(cli.app, ["discover", "--cloud", "azure", "--non-interactive"])
+    assert result.exit_code == 2
+    assert "--subscription-id" in result.output and "ISCRIBE_SUBSCRIPTION_ID" in result.output
+    assert "--profile" not in result.output
+
+
+def test_azure_catalog_table():
+    result = runner.invoke(cli.app, ["catalog", "--cloud", "azure"], env={"COLUMNS": "250"})
+    assert result.exit_code == 0
+    assert "azurerm_virtual_network" in result.output
+
+
+def test_azure_warns_that_it_is_in_testing():
+    result = runner.invoke(cli.app, ["catalog", "--cloud", "azure"])
+    assert result.exit_code == 0
+    assert "em testes" in result.output
+
+
+def test_aws_has_no_testing_warning():
+    result = runner.invoke(cli.app, ["catalog"])
+    assert "em testes" not in result.output
+
+
+def test_azure_without_sdk_points_to_the_azure_image(monkeypatch):
+    import sys
+
+    monkeypatch.setitem(sys.modules, "azure.identity", None)  # import falha como na imagem da AWS
+    result = runner.invoke(cli.app, ["connect", "--cloud", "azure", "--non-interactive", "--subscription-id", "x"])
+    assert result.exit_code == 2
+    assert "infrascribe:azure" in result.output

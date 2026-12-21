@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: "3.12"
           enable-cache: true
-      - run: uv sync --locked
+      - run: uv sync --locked --all-extras
       - run: uv run ruff check src tests
       - run: uv run ruff format --check src tests
       - run: uv run pytest
@@ -72,3 +72,26 @@ jobs:
 
       - name: Smoke test (sem rede)
         run: scripts/smoke-test-image iscribe:runtime
+
+      # Azure em testes: a imagem precisa compilar e ter o az travado; ainda não é publicada pela release.
+      - name: Build (runtime-azure)
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          target: runtime-azure
+          load: true
+          tags: iscribe:runtime-azure
+          build-args: |
+            ISCRIBE_IMAGE_VERSION=ci
+            ISCRIBE_IMAGE_REVISION=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.arch }}
+
+      - name: Smoke test Azure (sem rede)
+        run: |
+          docker run --rm --network none iscribe:runtime-azure sh -c '
+            iscribe --version &&
+            az version --output tsv --query "\"azure-cli\"" &&
+            python -c "import azure.identity, boto3" &&
+            iscribe catalog --cloud azure > /dev/null'
+          # A imagem da AWS não carrega o SDK do Azure (A-34)
+          ! docker run --rm --network none --entrypoint python iscribe:runtime -c "import azure.identity"

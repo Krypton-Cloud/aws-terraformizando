@@ -26,6 +26,11 @@ tflint_ruleset = "0.50.0"
 # CLI da nuvem na imagem (login SSO dentro do container).
 cli = "2.44.5"
 
+# Azure (em testes). Na M1 só a CLI, para o `az login` dentro do container; o provider `azurerm`
+# entra na M2 como [provider.azure].
+[azure]
+cli = "2.94.1"
+
 [image]
 python = "python:3.12.16-slim-trixie"
 uv = "0.14.0"

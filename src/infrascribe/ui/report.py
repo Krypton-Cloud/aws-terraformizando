@@ -8,7 +8,17 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
-from infrascribe.inventory.coverage import NO_PERMISSION_LABEL, STATUS_LABELS, STATUS_ORDER, summarize
+from infrascribe.inventory.coverage import (
+    MANAGED_EXAMPLES,
+    NO_PERMISSION_LABEL,
+    STATUS_LABELS,
+    STATUS_ORDER,
+    auth_label,
+    by_cloud,
+    cloud_label,
+    scope_label,
+    summarize,
+)
 from infrascribe.inventory.models import DiscoveryResult, ItemStatus
 
 STATUS_STYLE = {
@@ -24,13 +34,14 @@ def render_coverage(console: Console, result: DiscoveryResult, files: list[Path]
     cov = summarize(result)
     meta = result.meta
     alias = f" ({meta.scope_alias})" if meta.scope_alias else ""
+    label = cloud_label(meta.cloud)
     duration = ""
     if meta.finished_at:
         duration = f"\nDuração: {int((meta.finished_at - meta.started_at).total_seconds())}s"
     console.print(
         Panel(
             f"Cliente: [bold]{meta.client_name}[/]   Operador: [bold]{meta.operator_name}[/]\n"
-            f"Conta: [bold]{meta.scope_id}{alias}[/]   Perfil: {meta.profile} ({meta.profile_kind})\n"
+            f"{scope_label(meta.cloud)}: [bold]{meta.scope_id}{alias}[/]   {auth_label(meta)}\n"
             f"Regiões: {', '.join(meta.regions)}{duration}\n"
             f"Tiers com conversor implementado: {', '.join(map(str, meta.implemented_tiers)) or 'nenhum (Fase 1)'}",
             title="Relatório de cobertura",
@@ -53,7 +64,7 @@ def render_coverage(console: Console, result: DiscoveryResult, files: list[Path]
         table.add_column("Recurso", overflow="fold")
         table.add_column("Terraform", overflow="fold")
         table.add_column("Qtde", justify="right", no_wrap=True)
-        table.add_column("AWS", justify="right", no_wrap=True)
+        table.add_column(label, justify="right", no_wrap=True)
         table.add_column("St", no_wrap=True)
         table.add_column("Motivo", overflow="fold", max_width=20)
         for r in cov.by_type:
@@ -70,11 +81,15 @@ def render_coverage(console: Console, result: DiscoveryResult, files: list[Path]
         console.print(table)
         console.print(
             "[dim]St: " + "  ".join(STATUS_LABELS[s] for s in STATUS_ORDER) + ". "
-            "Coluna AWS: quantos foram criados pela própria AWS (ex.: VPC default).[/]"
+            f"Coluna {label}: quantos foram criados {by_cloud(meta.cloud, own=True)} "
+            f"(ex.: {MANAGED_EXAMPLES.get(meta.cloud, '-')}).[/]"
         )
 
     if cov.unclassified:
-        table = Table(title="❓ Não classificados (existem na conta, ainda sem mapeamento no catálogo)")
+        table = Table(
+            title=f"❓ Não classificados (existem na {scope_label(meta.cloud).lower()}, "
+            "ainda sem mapeamento no catálogo)"
+        )
         table.add_column("Contexto")
         table.add_column("Serviço")
         table.add_column("Origem (operação)")

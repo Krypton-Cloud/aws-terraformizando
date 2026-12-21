@@ -1,0 +1,38 @@
+#!/bin/sh
+# Constrói a imagem do Infrascribe nesta máquina, a partir deste repositório (docs/09-container.md).
+# Só precisa de Docker. Depois, scripts/iscribe-docker usa a imagem construída aqui.
+#
+#   scripts/iscribe-build          # imagem da AWS (padrão)
+#   scripts/iscribe-build azure    # imagem do Azure (em testes)
+#
+# A primeira vez leva de 5 a 15 minutos (baixa Terraform, provider, tflint e a CLI da nuvem);
+# as próximas reaproveitam o cache do Docker e levam segundos.
+set -eu
+
+CLOUD="${1:-aws}"
+case "$CLOUD" in
+  aws|azure) ;;
+  *) echo "Uso: scripts/iscribe-build [aws|azure]" >&2; exit 2 ;;
+esac
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+IMAGE="${ISCRIBE_IMAGE:-ghcr.io/krypton-cloud/infrascribe:$CLOUD}"
+VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' "$ROOT/pyproject.toml" | head -1)"
+REVISION="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo local)"
+
+if ! docker info >/dev/null 2>&1; then
+  echo "Erro: o Docker não está rodando. Abra o Docker Desktop (ou inicie o serviço do Docker) e tente de novo." >&2
+  exit 1
+fi
+
+echo "Construindo $IMAGE (alvo runtime-$CLOUD, versão $VERSION, revisão $REVISION)..."
+docker build \
+  --target "runtime-$CLOUD" \
+  --build-arg "ISCRIBE_IMAGE_VERSION=$VERSION-local" \
+  --build-arg "ISCRIBE_IMAGE_REVISION=$REVISION" \
+  -t "$IMAGE" \
+  "$ROOT"
+
+echo
+echo "Pronto: $IMAGE"
+echo "Próximo passo: scripts/iscribe-docker doctor"

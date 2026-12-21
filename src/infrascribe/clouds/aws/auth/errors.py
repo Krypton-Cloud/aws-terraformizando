@@ -1,5 +1,12 @@
-class AuthError(Exception):
-    """Falha de autenticação. Mapeada para o código de saída 3."""
+from infrascribe.errors import AuthError, ScopeMismatchError
+
+__all__ = [
+    "AccountMismatchError",
+    "AuthError",
+    "ProfileNotFoundError",
+    "SsoLoginRequiredError",
+    "UnsupportedProfileError",
+]
 
 
 class ProfileNotFoundError(AuthError):
@@ -20,5 +27,5 @@ class SsoLoginRequiredError(AuthError):
         )
 
 
-class AccountMismatchError(Exception):
+class AccountMismatchError(ScopeMismatchError):
     """Conta do perfil diferente de ``--expected-account-id``. Código de saída 4."""

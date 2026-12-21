@@ -2,7 +2,7 @@
 
 Regra do projeto (A-03): a documentação registra a **versão mais atual** do Terraform e do provider AWS na data de cada versão do projeto.
 
-**Fonte única:** [`src/infrascribe/versions.toml`](../src/infrascribe/versions.toml) (A-27). Dele leem o código gerado, o `iscribe doctor`, a checagem de versões da geração e o README gerado. O `Dockerfile` repete os valores nos `ARG` e `tests/test_versions.py` falha se divergirem. Cada nuvem tem a sua tabela `[provider.<nuvem>]` (provider Terraform, plugin do tflint e CLI da imagem); hoje só existe `[provider.aws]`, e `azurerm` e `google` entram com as mesmas chaves (fases M1 e M3). O processo de atualização está em [09 - Imagem oficial](09-container.md#atualizar-uma-versão).
+**Fonte única:** [`src/infrascribe/versions.toml`](../src/infrascribe/versions.toml) (A-27). Dele leem o código gerado, o `iscribe doctor`, a checagem de versões da geração e o README gerado. O `Dockerfile` repete os valores nos `ARG` e `tests/test_versions.py` falha se divergirem. Cada nuvem tem a sua tabela `[provider.<nuvem>]` (provider Terraform, plugin do tflint e CLI da imagem); hoje só existe `[provider.aws]`, e `azurerm` e `google` entram com as mesmas chaves (fases M2 e M4). Na M1 o Azure tem só a tabela `[azure]`, com a versão do Azure CLI da imagem. O processo de atualização está em [09 - Imagem oficial](09-container.md#atualizar-uma-versão).
 
 ## Versões atuais
 
@@ -15,6 +15,7 @@ Verificado em: **2026-12-21**
 | tflint | **0.66.0** (08/11/2026) | [terraform-linters/tflint](https://github.com/terraform-linters/tflint) |
 | Plugin `tflint-ruleset-aws` | **0.50.0** (23/10/2026) | [tflint-ruleset-aws](https://github.com/terraform-linters/tflint-ruleset-aws) |
 | AWS CLI | **2.44.5** (necessária para `aws sso login`) | [aws/aws-cli](https://github.com/aws/aws-cli) |
+| Azure CLI | **2.94.1** (`az login` dentro da imagem `runtime-azure`; em testes) | [Azure/azure-cli](https://github.com/Azure/azure-cli) |
 | Python | **3.12.16** na imagem (`python:3.12.16-slim-trixie`); `>= 3.12` fora dela | — |
 | uv (build da imagem) | **0.14.0** | [astral-sh/uv](https://github.com/astral-sh/uv) |
 | Graphviz | o do Debian da imagem (requisito da biblioteca `diagrams`) | — |
