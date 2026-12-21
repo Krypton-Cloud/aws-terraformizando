@@ -22,6 +22,15 @@ from terraformizando.inventory.models import DiscoveryResult, InventoryItem, Ite
 
 SELECTION_FILE = "selection.json"
 
+#: Recursos Terraform criados a partir de outros itens (não vêm de uma listagem própria), por tier.
+#: Usado na matriz de cobertura (docs/10-cobertura.md).
+DERIVED_TYPES: dict[int, list[tuple[str, str]]] = {
+    1: [
+        ("aws_route_table_association", "Uma por associação explícita de subnet/gateway da route table."),
+        ("aws_vpc_dhcp_options_association", "Uma por VPC com DHCP options do cliente."),
+    ],
+}
+
 
 class Origin(StrEnum):
     SELECTED = "selected"

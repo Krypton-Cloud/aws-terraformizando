@@ -18,6 +18,7 @@ A ferramenta funciona em dois modos:
 | `tfz validate` | Reexecuta só a validação (fmt, validate, tflint, plan) num diretório de saída existente | Leitura* | ✅ Fase 2 |
 | `tfz report` | Reexibe o relatório de cobertura de uma execução anterior | Não | ✅ Fase 1 |
 | `tfz doctor` | Verifica pré-requisitos (Python, Terraform, tflint, Graphviz, AWS CLI, lock do provider) contra as versões de referência e diz se roda na imagem oficial | Não | ✅ Fase 1 |
+| `tfz catalog` | Cobertura de serviços: tipos do catálogo, recurso Terraform, escopo e se já converte (`--markdown` gera [10 - Cobertura](10-cobertura.md)) | Não | ✅ |
 
 \* Lê a AWS por meio do `terraform plan` (A-13/A-14), usando o mesmo perfil. Nunca `apply`.
 

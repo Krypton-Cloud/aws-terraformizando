@@ -28,6 +28,7 @@ from terraformizando.auth import (
 )
 from terraformizando.aws.guard import ReadOnlyViolation
 from terraformizando.cli.params import ExitCode, fail, parse_csv, require_non_interactive, resolve_regions
+from terraformizando.discovery.catalog import load_catalog
 from terraformizando.discovery.runner import run_discovery
 from terraformizando.doctor import CheckStatus, run_checks
 from terraformizando.generate.pipeline import TerraformVersionMismatch, revalidate, run_generation
@@ -43,6 +44,8 @@ from terraformizando.generate.terraform import TerraformNotAllowed, TerraformNot
 from terraformizando.generate.validate import ContextValidation, StepStatus
 from terraformizando.inventory import store
 from terraformizando.inventory.coverage import IMPLEMENTED_TIERS, classify_all
+from terraformizando.inventory.matrix import render_markdown
+from terraformizando.inventory.matrix import rows as matrix_rows
 from terraformizando.ui import console
 from terraformizando.ui.report import render_coverage
 
@@ -217,6 +220,26 @@ def doctor() -> None:
     console.print(table)
     if any(c.status is CheckStatus.FAIL for c in checks):
         raise typer.Exit(ExitCode.UNEXPECTED)
+
+
+@app.command("catalog")
+def catalog_cmd(
+    markdown: Annotated[
+        bool, typer.Option("--markdown", help="Imprime o Markdown de docs/10-cobertura.md em vez da tabela.")
+    ] = False,
+) -> None:
+    """Mostra a cobertura de serviços: tipos do catálogo, recurso Terraform e se já converte. Não acessa a AWS."""
+    catalog = load_catalog()
+    if markdown:
+        typer.echo(render_markdown(catalog), nl=False)
+        return
+    table = Table(title="Cobertura de serviços (catálogo)")
+    for col in ("Tier", "Serviço", "Tipo", "Recurso Terraform", "Escopo", "Status"):
+        table.add_column(col)
+    for row in matrix_rows(catalog):
+        status = "[green]✅ converte[/]" if row.tier in IMPLEMENTED_TIERS else "[yellow]🔎 identifica[/]"
+        table.add_row(str(row.tier), row.service, row.type, row.terraform.replace("`", ""), row.scope, status)
+    console.print(table)
 
 
 @app.command("connect")

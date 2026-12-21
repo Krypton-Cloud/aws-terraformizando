@@ -31,6 +31,14 @@
 | A-25 | 2026-12-05 | (era D-12) Valores sensíveis viram variáveis `sensitive` com `default = null` e ficam comentados no tfvars. |
 | A-26 | 2026-12-21 | A imagem oficial (`ghcr.io/krypton-cloud/aws-terraformizando`) é o ambiente de referência: Python, Terraform, provider AWS (espelho local + lock), tflint com plugin AWS, Graphviz e AWS CLI em versões travadas e verificadas. Do host só vêm o Docker e o `~/.aws`. O devcontainer e o CI usam a mesma imagem. Ver [09 - Imagem oficial](09-container.md). |
 | A-27 | 2026-12-21 | Versões numa fonte única (`versions.toml`) e provider AWS em **versão exata** no código gerado (substitui o `~>` de A-03): o código que o `generate-config-out` escreve muda entre versões do provider. Atualizar é um processo explícito: suíte + plan sem alterações numa conta de teste antes de publicar a imagem. |
+| A-28 | 2026-12-21 | (era D-13) Um pacote só (`terraformizando`, comando `tfz`) com `--cloud aws\|azure\|gcp` e núcleo comum; o repositório será renomeado para `terraformizando` (o GitHub redireciona o nome antigo). |
+| A-29 | 2026-12-21 | (era D-14) GCP: autenticação só pelo ADC do usuário (`gcloud auth application-default login`). Impersonação de service account fica fora, como o assume role na AWS. |
+| A-30 | 2026-12-21 | (era D-15) Azure: `az login` (credencial do Azure CLI), com device code como alternativa; um tenant e uma subscription por execução, ambos explícitos, com `--expected-subscription-id`. |
+| A-31 | 2026-12-21 | (era D-16) GCP: descoberta pelo Cloud Asset Inventory usando o projeto do operador como projeto de cota (`--quota-project`), sem habilitar nada no cliente. Sem projeto de cota, varre só as APIs já habilitadas no projeto do cliente (lista do Service Usage). |
+| A-32 | 2026-12-21 | (era D-17) Azure: descoberta pelo Resource Graph (gratuito, sem habilitação, papel Reader) e `GET` do ARM por recurso quando precisar de detalhes. |
+| A-33 | 2026-12-21 | (era D-18) Contextos: no GCP, redes, rotas e firewall ficam no contexto `global`; no Azure, os resource groups ficam no contexto `global` e as regiões os referenciam por variáveis. |
+| A-34 | 2026-12-21 | (era D-19) Uma imagem por nuvem a partir da mesma base (`:aws`, `:azure`, `:gcp`); `latest` continua sendo a da AWS. |
+| A-35 | 2026-12-21 | (era D-20) Ordem: Fase M0 (núcleo comum), Azure (M1–M2), depois GCP (M3–M4). |
 
 ## Pendências
 

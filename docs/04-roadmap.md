@@ -61,5 +61,6 @@ Definidos a partir do relatório de cobertura de clientes reais: os tipos que ma
 | Item | Descrição | Observação |
 |---|---|---|
 | **Importação de CloudFormation** | Ler o template do cliente e convertê-lo em Terraform | Se a stack já existir, CloudFormation e Terraform passariam a disputar os mesmos recursos (drift). Antes de implementar, definir o processo de migração (ex.: `DeletionPolicy: Retain` + remoção da stack). Inclui nested stacks, StackSets e templates gerados por CDK/SAM |
+| **GCP e Azure** | Mesma ferramenta para projetos GCP e subscriptions Azure | Aprovado em 2026-12-21 (A-28 a A-35): [11 - GCP e Azure](11-multicloud.md), fases M0–M4; próxima: M0 |
 | Multi-conta | Várias contas por execução / AWS Organizations | Exigiria assume role, hoje fora de escopo |
 | Detecção de importação parcial | Reexecutar numa conta já parcialmente gerenciada sem duplicar | Depende de D-06 |

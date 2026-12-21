@@ -155,6 +155,7 @@ RUN uv sync --locked --all-groups --no-install-project && chown -R tfz:tfz /opt/
 COPY --chown=tfz:tfz src ./src
 COPY --chown=tfz:tfz tests ./tests
 COPY --chown=tfz:tfz Dockerfile ./
+COPY --chown=tfz:tfz docs ./docs
 RUN uv sync --locked --all-groups && chown -R tfz:tfz /opt/tfz/dev-venv /workspace
 USER tfz
 ENTRYPOINT []
