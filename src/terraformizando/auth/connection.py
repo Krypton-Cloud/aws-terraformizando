@@ -31,15 +31,15 @@ class Connection(BaseModel):
     model_config = ConfigDict(arbitrary_types_allowed=True)
 
     profile: ProfileInfo
-    account_id: str
-    account_alias: str | None
-    caller_arn: str
+    scope_id: str
+    scope_alias: str | None
+    identity: str
     partition: str
     session: boto3.Session
 
     @property
     def account_label(self) -> str:
-        return f"{self.account_id} ({self.account_alias})" if self.account_alias else self.account_id
+        return f"{self.scope_id} ({self.scope_alias})" if self.scope_alias else self.scope_id
 
     def client(self, service: str, region: str):
         return self.session.client(service, region_name=region, config=BOTO_CONFIG)
@@ -83,10 +83,10 @@ def connect(profile_name: str, expected_account_id: str | None = None) -> Connec
             raise SsoLoginRequiredError(profile.name) from exc
         raise AuthError(f"Falha ao validar o perfil '{profile.name}': {exc}{_auth_hint(exc, profile.name)}") from exc
 
-    account_id = identity["Account"]
-    if expected_account_id and account_id != expected_account_id:
+    scope_id = identity["Account"]
+    if expected_account_id and scope_id != expected_account_id:
         raise AccountMismatchError(
-            f"O perfil '{profile.name}' aponta para a conta {account_id}, "
+            f"O perfil '{profile.name}' aponta para a conta {scope_id}, "
             f"mas --expected-account-id é {expected_account_id}."
         )
 
@@ -99,9 +99,9 @@ def connect(profile_name: str, expected_account_id: str | None = None) -> Connec
 
     return Connection(
         profile=profile,
-        account_id=account_id,
-        account_alias=alias,
-        caller_arn=identity["Arn"],
+        scope_id=scope_id,
+        scope_alias=alias,
+        identity=identity["Arn"],
         partition=identity["Arn"].split(":")[1],
         session=session,
     )

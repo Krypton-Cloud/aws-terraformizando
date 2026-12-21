@@ -15,10 +15,10 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
 
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
 from terraformizando.generate.naming import NameRegistry, name_hint, short_id
-from terraformizando.inventory.models import DiscoveryResult, InventoryItem, ItemStatus
+from terraformizando.inventory.models import DEFAULT_CLOUD, DiscoveryResult, InventoryItem, ItemStatus
 
 SELECTION_FILE = "selection.json"
 
@@ -58,13 +58,18 @@ class SelectionEntry(BaseModel):
 
 
 class Selection(BaseModel):
+    """Seleção confirmada. Aceita os nomes antigos (``account_id``, ``account_alias``) na leitura."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
     created_at: datetime
-    account_id: str
-    account_alias: str | None = None
-    partition: str = "aws"
+    cloud: str = DEFAULT_CLOUD
+    scope_id: str = Field(validation_alias=AliasChoices("scope_id", "account_id"))
+    scope_alias: str | None = Field(default=None, validation_alias=AliasChoices("scope_alias", "account_alias"))
+    partition: str | None = "aws"
     client_name: str
     operator_name: str
-    profile: str
+    profile: str | None = None
     regions: list[str]
     entries: list[SelectionEntry] = Field(default_factory=list)
 
@@ -198,8 +203,9 @@ def build_selection(result: DiscoveryResult, accept: ItemFilter | None = None) -
     meta = result.meta
     return Selection(
         created_at=datetime.now(UTC),
-        account_id=meta.account_id,
-        account_alias=meta.account_alias,
+        scope_id=meta.scope_id,
+        scope_alias=meta.scope_alias,
+        cloud=meta.cloud,
         partition=meta.partition,
         client_name=meta.client_name,
         operator_name=meta.operator_name,

@@ -77,7 +77,7 @@ def test_cli_generate_non_interactive(tmp_path, fake_terraform, monkeypatch):
         seen["args"] = (profile, expected)
         return SimpleNamespace(
             account_label="123456789012 (exemplo)",
-            caller_arn="arn:aws:iam::123456789012:user/teste",
+            identity="arn:aws:iam::123456789012:user/teste",
             profile=SimpleNamespace(name=profile, kind_label="SSO"),
         )
 
@@ -116,7 +116,7 @@ def test_cli_run_chains_discover_and_generate(tmp_path, fake_terraform, monkeypa
         "connect",
         lambda profile, expected: SimpleNamespace(
             account_label="123456789012",
-            caller_arn="arn:aws:iam::123456789012:user/teste",
+            identity="arn:aws:iam::123456789012:user/teste",
             profile=SimpleNamespace(name=profile, kind_label="SSO"),
         ),
     )

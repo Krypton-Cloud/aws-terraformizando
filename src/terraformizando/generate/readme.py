@@ -84,7 +84,7 @@ def render_readme(
     diagrams: dict[str, list[Path]] | None = None,
 ) -> str:
     raw_by_key = {i.key: i.raw for i in result.items if isinstance(i.raw, dict)}
-    account = selection.account_id + (f" ({selection.account_alias})" if selection.account_alias else "")
+    account = selection.scope_id + (f" ({selection.scope_alias})" if selection.scope_alias else "")
     by_ctx = {v.context: v for v in validations}
     lines = [
         f"# Infraestrutura AWS: {selection.client_name}",

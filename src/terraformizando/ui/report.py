@@ -23,14 +23,14 @@ STATUS_STYLE = {
 def render_coverage(console: Console, result: DiscoveryResult, files: list[Path] | None = None) -> None:
     cov = summarize(result)
     meta = result.meta
-    alias = f" ({meta.account_alias})" if meta.account_alias else ""
+    alias = f" ({meta.scope_alias})" if meta.scope_alias else ""
     duration = ""
     if meta.finished_at:
         duration = f"\nDuração: {int((meta.finished_at - meta.started_at).total_seconds())}s"
     console.print(
         Panel(
             f"Cliente: [bold]{meta.client_name}[/]   Operador: [bold]{meta.operator_name}[/]\n"
-            f"Conta: [bold]{meta.account_id}{alias}[/]   Perfil: {meta.profile} ({meta.profile_kind})\n"
+            f"Conta: [bold]{meta.scope_id}{alias}[/]   Perfil: {meta.profile} ({meta.profile_kind})\n"
             f"Regiões: {', '.join(meta.regions)}{duration}\n"
             f"Tiers com conversor implementado: {', '.join(map(str, meta.implemented_tiers)) or 'nenhum (Fase 1)'}",
             title="Relatório de cobertura",

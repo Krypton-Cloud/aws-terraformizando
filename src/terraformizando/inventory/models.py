@@ -6,9 +6,12 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
 GLOBAL_CONTEXT = "global"
+
+#: Nuvem padrão (e a de todo arquivo gerado antes do suporte a outras nuvens).
+DEFAULT_CLOUD = "aws"
 
 
 class ItemStatus(StrEnum):
@@ -83,15 +86,25 @@ class SkippedOperation(BaseModel):
 
 
 class DiscoveryMeta(BaseModel):
+    """Metadados da execução. ``scope`` é a conta AWS, a subscription Azure ou o projeto GCP.
+
+    Os nomes antigos (``account_id``, ``account_alias``, ``caller_arn``) continuam aceitos na leitura,
+    para abrir ``discovery.json`` gerados antes do suporte a outras nuvens.
+    """
+
+    model_config = ConfigDict(populate_by_name=True)
+
     tool_version: str
     started_at: datetime
     finished_at: datetime | None = None
-    account_id: str
-    account_alias: str | None
-    caller_arn: str
-    partition: str
-    profile: str
-    profile_kind: str
+    cloud: str = DEFAULT_CLOUD
+    scope_id: str = Field(validation_alias=AliasChoices("scope_id", "account_id"))
+    scope_alias: str | None = Field(default=None, validation_alias=AliasChoices("scope_alias", "account_alias"))
+    identity: str = Field(validation_alias=AliasChoices("identity", "caller_arn"))
+    # Específicos da AWS (vazios nas outras nuvens).
+    partition: str | None = None
+    profile: str | None = None
+    profile_kind: str | None = None
     client_name: str
     operator_name: str
     regions: list[str]

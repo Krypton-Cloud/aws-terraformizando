@@ -164,7 +164,7 @@ def _print_identity(conn: Connection) -> None:
     console.print(
         Panel(
             f"Conta: [bold]{conn.account_label}[/]\n"
-            f"Identidade: {conn.caller_arn}\n"
+            f"Identidade: {conn.identity}\n"
             f"Perfil: {conn.profile.name} ({conn.profile.kind_label})",
             title="Conexão validada",
             expand=False,
@@ -346,11 +346,11 @@ def _run_discover(
     chosen = resolve_regions(regions, enabled) if regions else _choose_regions(enabled)
 
     started = datetime.now(UTC)
-    run_dir = store.run_directory(output_dir.expanduser().resolve(), conn.account_id, conn.account_alias, started)
+    run_dir = store.run_directory(output_dir.expanduser().resolve(), conn.scope_id, conn.scope_alias, started)
     _setup_logging(log_level, store.inventory_dir(run_dir) / store.LOG_FILE)
     log.info(
         "Descoberta iniciada: conta=%s perfil=%s regiões=%s operador=%s",
-        conn.account_id,
+        conn.scope_id,
         conn.profile.name,
         ",".join(chosen),
         operator_name,
@@ -503,7 +503,7 @@ def _run_generate(
             selection = load_selection(preset)
         except FileNotFoundError:
             fail(f"selection.json não encontrado: {preset}", ExitCode.MISSING_PARAMS)
-        if selection.account_id != result.meta.account_id:
+        if selection.scope_id != result.meta.scope_id:
             fail("o selection.json é de outra conta.", ExitCode.ACCOUNT_MISMATCH)
     else:
         types: set[str] | None = None
@@ -542,7 +542,7 @@ def _run_generate(
 
     # Conexão: o plan lê a AWS com o mesmo perfil, sempre na conta da descoberta.
     profile = profile or result.meta.profile
-    conn = _connect(profile, result.meta.account_id, interactive)
+    conn = _connect(profile, result.meta.scope_id, interactive)
     _print_identity(conn)
 
     # 9-11. Geração, validação, documentação
@@ -686,7 +686,7 @@ def validate(
     except FileNotFoundError:
         fail("selection.json não encontrado: rode 'tfz generate' antes.", ExitCode.MISSING_PARAMS)
     profile = profile or result.meta.profile
-    _connect(profile, result.meta.account_id, not non_interactive)
+    _connect(profile, result.meta.scope_id, not non_interactive)
     with console.status("Validando..."):
         results = revalidate(run_dir, selection, profile)
     _print_validations(results)

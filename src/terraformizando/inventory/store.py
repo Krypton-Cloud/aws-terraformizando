@@ -23,8 +23,8 @@ def _slug(value: str) -> str:
     return re.sub(r"[^a-zA-Z0-9_.-]+", "-", value).strip("-") or "conta"
 
 
-def run_directory(output_dir: Path, account_id: str, alias: str | None, when: datetime) -> Path:
-    name = f"{account_id}-{_slug(alias)}" if alias else account_id
+def run_directory(output_dir: Path, scope_id: str, alias: str | None, when: datetime) -> Path:
+    name = f"{scope_id}-{_slug(alias)}" if alias else scope_id
     path = output_dir / name / when.strftime("%Y-%m-%d_%H%M%S")
     (path / "inventory").mkdir(parents=True, exist_ok=True)
     return path
@@ -59,8 +59,8 @@ def save_coverage_markdown(result: DiscoveryResult, run_dir: Path) -> Path:
         "",
         f"- **Cliente:** {meta.client_name}",
         f"- **Operador:** {meta.operator_name}",
-        f"- **Conta:** {meta.account_id}" + (f" ({meta.account_alias})" if meta.account_alias else ""),
-        f"- **Identidade:** `{meta.caller_arn}`",
+        f"- **Conta:** {meta.scope_id}" + (f" ({meta.scope_alias})" if meta.scope_alias else ""),
+        f"- **Identidade:** `{meta.identity}`",
         f"- **Regiões:** {', '.join(meta.regions)}",
         f"- **Início:** {meta.started_at.isoformat()}",
         f"- **Fim:** {meta.finished_at.isoformat() if meta.finished_at else '-'}",

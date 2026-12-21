@@ -77,7 +77,7 @@ def generate_context(
     directory = scaffold.context_dir(run_dir, context)
     outcome = ContextOutcome(context=context, directory=directory)
     _clean_dir(directory)
-    scaffold.write_scaffold(directory, context, entries, state_key=f"{selection.account_id}/{context}")
+    scaffold.write_scaffold(directory, context, entries, state_key=f"{selection.scope_id}/{context}")
     tf = Terraform(directory, profile)
     var_file = f"-var-file={scaffold.tfvars_name(context)}"
 
