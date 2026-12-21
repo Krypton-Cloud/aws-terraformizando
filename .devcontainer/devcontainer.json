@@ -1,8 +1,8 @@
 {
   // Ambiente de desenvolvimento = imagem oficial (alvo `dev` do Dockerfile): mesmas versões de
-  // Terraform, provider, tflint, Graphviz e AWS CLI. O venv fica em /opt/tfz/dev-venv, fora do
+  // Terraform, provider, tflint, Graphviz e AWS CLI. O venv fica em /opt/iscribe/dev-venv, fora do
   // repositório (evita o problema do .pth oculto em pastas sincronizadas, docs/08).
-  "name": "aws-terraformizando",
+  "name": "Infrascribe",
   "build": {
     "dockerfile": "../Dockerfile",
     "context": "..",
@@ -12,17 +12,17 @@
   "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
   // ~/.aws do host (perfis e cache do SSO). Criado se não existir, para o mount não falhar.
   "initializeCommand": "mkdir -p \"$HOME/.aws\"",
-  "mounts": ["source=${localEnv:HOME}/.aws,target=/home/tfz/.aws,type=bind"],
-  "remoteUser": "tfz",
+  "mounts": ["source=${localEnv:HOME}/.aws,target=/home/iscribe/.aws,type=bind"],
+  "remoteUser": "iscribe",
   "containerEnv": {
-    "TFZ_OUTPUT_DIR": "/workspace/output"
+    "ISCRIBE_OUTPUT_DIR": "/workspace/output"
   },
   "postCreateCommand": "uv sync --locked --all-groups",
   "customizations": {
     "vscode": {
       "extensions": ["ms-python.python", "charliermarsh.ruff", "hashicorp.terraform"],
       "settings": {
-        "python.defaultInterpreterPath": "/opt/tfz/dev-venv/bin/python",
+        "python.defaultInterpreterPath": "/opt/iscribe/dev-venv/bin/python",
         "python.testing.pytestEnabled": true
       }
     }

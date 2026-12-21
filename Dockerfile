@@ -1,12 +1,18 @@
 # syntax=docker/dockerfile:1.7
 #
-# Imagem oficial do aws-terraformizando (docs/09-container.md).
+# Imagem oficial do Infrascribe (docs/09-container.md).
 #
 # Tudo que a geração usa vem travado aqui: Python, a ferramenta (uv.lock), Terraform, provider AWS
 # (espelho local + lock com hashes de todas as plataformas), tflint + plugin AWS, Graphviz e AWS CLI.
 # A máquina de quem roda precisa só de Docker e das credenciais em ~/.aws.
 #
-# As versões espelham src/terraformizando/versions.toml; tests/test_versions.py falha se divergirem.
+# Uma imagem por nuvem (A-34). Alvos:
+#   runtime-base  ferramentas comuns (Terraform, tflint, Graphviz, a aplicação); não é publicado
+#   runtime-aws   + provider AWS, plugin AWS do tflint e AWS CLI
+#   runtime       alias de runtime-aws (padrão do `docker build`)
+#   dev           runtime + dependências de desenvolvimento e o código-fonte (CI e devcontainer)
+#
+# As versões espelham src/infrascribe/versions.toml; tests/test_versions.py falha se divergirem.
 
 ARG PYTHON_IMAGE=python:3.12.16-slim-trixie
 ARG UV_VERSION=0.14.0
@@ -17,10 +23,7 @@ FROM ghcr.io/astral-sh/uv:${UV_VERSION} AS uv
 FROM ${PYTHON_IMAGE} AS tools
 ARG TARGETARCH
 ARG TERRAFORM_VERSION=1.17.3
-ARG AWS_PROVIDER_VERSION=6.75.0
 ARG TFLINT_VERSION=0.66.0
-ARG TFLINT_RULESET_AWS_VERSION=0.50.0
-ARG AWS_CLI_VERSION=2.44.5
 # Chave de assinatura de releases da HashiCorp (https://www.hashicorp.com/security).
 ARG HASHICORP_GPG_FINGERPRINT=C874011F0AB405110D02105534365D9472D7468F
 
@@ -45,6 +48,23 @@ RUN set -eux; \
     unzip -q "${zip}" terraform -d /usr/local/bin; \
     terraform version
 
+# tflint: conferido contra o checksums.txt da release.
+RUN set -eux; \
+    base="https://github.com/terraform-linters/tflint/releases/download/v${TFLINT_VERSION}"; \
+    zip="tflint_linux_${TARGETARCH}.zip"; \
+    curl -fsSLO "${base}/${zip}"; \
+    curl -fsSLO "${base}/checksums.txt"; \
+    grep " ${zip}\$" checksums.txt | sha256sum -c -; \
+    unzip -q "${zip}" tflint -d /usr/local/bin; \
+    tflint --version
+
+# ------------------------------------------------------------------ ferramentas da AWS
+FROM tools AS tools-aws
+ARG TARGETARCH
+ARG AWS_PROVIDER_VERSION=6.75.0
+ARG TFLINT_RULESET_AWS_VERSION=0.50.0
+ARG AWS_CLI_VERSION=2.44.5
+
 # Provider AWS: espelho local (só a plataforma da imagem) e lock de referência com hashes h1
 # das plataformas da imagem + zh de todas as plataformas publicadas (macOS, Windows...).
 COPY docker/provider/versions.tf /build/provider/versions.tf
@@ -56,16 +76,6 @@ RUN set -eux; \
     mkdir -p /opt/terraform/lock; \
     cp .terraform.lock.hcl /opt/terraform/lock/.terraform.lock.hcl; \
     grep -q "version     = \"${AWS_PROVIDER_VERSION}\"" /opt/terraform/lock/.terraform.lock.hcl
-
-# tflint: conferido contra o checksums.txt da release.
-RUN set -eux; \
-    base="https://github.com/terraform-linters/tflint/releases/download/v${TFLINT_VERSION}"; \
-    zip="tflint_linux_${TARGETARCH}.zip"; \
-    curl -fsSLO "${base}/${zip}"; \
-    curl -fsSLO "${base}/checksums.txt"; \
-    grep " ${zip}\$" checksums.txt | sha256sum -c -; \
-    unzip -q "${zip}" tflint -d /usr/local/bin; \
-    tflint --version
 
 # Plugin AWS do tflint: o próprio tflint confere a assinatura do plugin no --init.
 COPY docker/tflint/.tflint.hcl /build/tflint/.tflint.hcl
@@ -86,77 +96,87 @@ RUN set -eux; \
 # ------------------------------------------------------------------ aplicação
 FROM ${PYTHON_IMAGE} AS app
 COPY --from=uv /uv /usr/local/bin/uv
-ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_PROJECT_ENVIRONMENT=/opt/tfz/venv
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_PROJECT_ENVIRONMENT=/opt/iscribe/venv
 WORKDIR /src
 COPY pyproject.toml uv.lock README.md LICENSE NOTICE ./
 RUN uv sync --locked --no-dev --no-install-project
 COPY src ./src
 RUN uv sync --locked --no-dev --no-editable
 
-# ------------------------------------------------------------------ runtime
-FROM ${PYTHON_IMAGE} AS runtime
-ARG TFZ_IMAGE_VERSION=dev
-ARG TFZ_IMAGE_REVISION=
-LABEL org.opencontainers.image.title="aws-terraformizando" \
-      org.opencontainers.image.description="Lê uma conta AWS (somente leitura) e gera Terraform documentado e validado" \
-      org.opencontainers.image.source="https://github.com/Krypton-Cloud/aws-terraformizando" \
-      org.opencontainers.image.licenses="Apache-2.0" \
-      org.opencontainers.image.version="${TFZ_IMAGE_VERSION}" \
-      org.opencontainers.image.revision="${TFZ_IMAGE_REVISION}"
+# ------------------------------------------------------------------ runtime comum
+FROM ${PYTHON_IMAGE} AS runtime-base
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates git graphviz less \
  && rm -rf /var/lib/apt/lists/*
 
 COPY --from=tools /usr/local/bin/terraform /usr/local/bin/tflint /usr/local/bin/
-COPY --from=tools /opt/terraform /opt/terraform
-COPY --from=tools /opt/tflint /opt/tflint
-COPY --from=tools /opt/aws-cli /opt/aws-cli
-COPY --from=app /opt/tfz/venv /opt/tfz/venv
-COPY docker/terraformrc /etc/terraformrc
+COPY --from=app /opt/iscribe/venv /opt/iscribe/venv
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 
-ENV PATH="/opt/tfz/venv/bin:/opt/aws-cli/bin:${PATH}" \
-    TF_CLI_CONFIG_FILE=/etc/terraformrc \
+ENV PATH="/opt/iscribe/venv/bin:${PATH}" \
     TF_IN_AUTOMATION=1 \
     CHECKPOINT_DISABLE=1 \
     TFLINT_PLUGIN_DIR=/opt/tflint/plugins \
-    TFZ_TERRAFORM_LOCK_FILE=/opt/terraform/lock/.terraform.lock.hcl \
-    TFZ_STRICT_VERSIONS=1 \
-    TFZ_OUTPUT_DIR=/output \
-    TFZ_IMAGE_VERSION=${TFZ_IMAGE_VERSION} \
-    TFZ_IMAGE_REVISION=${TFZ_IMAGE_REVISION} \
+    ISCRIBE_STRICT_VERSIONS=1 \
+    ISCRIBE_OUTPUT_DIR=/output \
     PYTHONUNBUFFERED=1
 
-# Usuário sem privilégios; ~/.aws vem montado do host (SSO precisa gravar o cache do token).
-RUN useradd --create-home --uid 1000 --shell /bin/bash tfz \
- && mkdir -p /output /home/tfz/.aws \
- && chown tfz:tfz /output /home/tfz/.aws
-USER tfz
+# Usuário sem privilégios; as credenciais vêm montadas do host (o SSO precisa gravar o cache do token).
+RUN useradd --create-home --uid 1000 --shell /bin/bash iscribe \
+ && mkdir -p /output \
+ && chown iscribe:iscribe /output
 WORKDIR /output
 VOLUME ["/output"]
 
-RUN tfz --version && terraform version && tflint --version && aws --version && dot -V
-
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["--help"]
+
+# ------------------------------------------------------------------ runtime da AWS
+FROM runtime-base AS runtime-aws
+ARG ISCRIBE_IMAGE_VERSION=dev
+ARG ISCRIBE_IMAGE_REVISION=
+LABEL org.opencontainers.image.title="infrascribe" \
+      org.opencontainers.image.description="Infrascribe — o as-built da sua nuvem, em código. Imagem AWS: lê a conta em modo somente leitura e gera Terraform documentado e validado" \
+      org.opencontainers.image.source="https://github.com/Krypton-Cloud/aws-terraformizando" \
+      org.opencontainers.image.licenses="Apache-2.0" \
+      org.opencontainers.image.version="${ISCRIBE_IMAGE_VERSION}" \
+      org.opencontainers.image.revision="${ISCRIBE_IMAGE_REVISION}"
+
+COPY --from=tools-aws /opt/terraform /opt/terraform
+COPY --from=tools-aws /opt/tflint /opt/tflint
+COPY --from=tools-aws /opt/aws-cli /opt/aws-cli
+COPY docker/terraformrc /etc/terraformrc
+RUN mkdir -p /home/iscribe/.aws && chown iscribe:iscribe /home/iscribe/.aws
+
+ENV PATH="/opt/aws-cli/bin:${PATH}" \
+    TF_CLI_CONFIG_FILE=/etc/terraformrc \
+    ISCRIBE_TERRAFORM_LOCK_FILE=/opt/terraform/lock/.terraform.lock.hcl \
+    ISCRIBE_IMAGE_VERSION=${ISCRIBE_IMAGE_VERSION} \
+    ISCRIBE_IMAGE_REVISION=${ISCRIBE_IMAGE_REVISION}
+
+USER iscribe
+RUN iscribe --version && terraform version && tflint --version && aws --version && dot -V
+
+# Alvo padrão e o usado pelo CI e pela release até as outras nuvens existirem.
+FROM runtime-aws AS runtime
 
 # ------------------------------------------------------------------ desenvolvimento / CI
 # Mesma base do runtime + dependências de desenvolvimento e o código-fonte (testes rodam aqui).
 FROM runtime AS dev
 USER root
 COPY --from=uv /uv /usr/local/bin/uv
-ENV UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_PROJECT_ENVIRONMENT=/opt/tfz/dev-venv \
-    PATH="/opt/tfz/dev-venv/bin:/opt/aws-cli/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
-    TFZ_STRICT_VERSIONS=
+ENV UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_PROJECT_ENVIRONMENT=/opt/iscribe/dev-venv \
+    PATH="/opt/iscribe/dev-venv/bin:/opt/aws-cli/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+    ISCRIBE_STRICT_VERSIONS=
 WORKDIR /workspace
 COPY pyproject.toml uv.lock README.md LICENSE NOTICE ./
-RUN uv sync --locked --all-groups --no-install-project && chown -R tfz:tfz /opt/tfz/dev-venv
-COPY --chown=tfz:tfz src ./src
-COPY --chown=tfz:tfz tests ./tests
-COPY --chown=tfz:tfz Dockerfile ./
-COPY --chown=tfz:tfz docs ./docs
-RUN uv sync --locked --all-groups && chown -R tfz:tfz /opt/tfz/dev-venv /workspace
-USER tfz
+RUN uv sync --locked --all-groups --no-install-project && chown -R iscribe:iscribe /opt/iscribe/dev-venv
+COPY --chown=iscribe:iscribe src ./src
+COPY --chown=iscribe:iscribe tests ./tests
+COPY --chown=iscribe:iscribe Dockerfile ./
+COPY --chown=iscribe:iscribe docs ./docs
+RUN uv sync --locked --all-groups && chown -R iscribe:iscribe /opt/iscribe/dev-venv /workspace
+USER iscribe
 ENTRYPOINT []
 CMD ["bash"]

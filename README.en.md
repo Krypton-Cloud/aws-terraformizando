@@ -1,11 +1,15 @@
-# aws-terraformizando
+# Infrascribe
+
+**Infrascribe — your cloud's as-built, in code.**
 
 [![CI](https://github.com/Krypton-Cloud/aws-terraformizando/actions/workflows/ci.yml/badge.svg)](https://github.com/Krypton-Cloud/aws-terraformizando/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
 [Português](README.md) · **English**
 
-An interactive CLI (with a non-interactive mode driven by flags) that **reads** an existing AWS account and generates reliable, manageable **Terraform** code from the real environment, with documentation and infrastructure diagrams.
+> The project used to be called **aws-terraformizando**. The old `tfz` command and `TFZ_*` variables still work in this release, with a warning; use `iscribe` and `ISCRIBE_*`.
+
+An interactive CLI (with a non-interactive mode driven by flags) that **reads** an existing AWS account (Azure and GCP on the way, see [11 - Multicloud](docs/11-multicloud.md)) and generates reliable, manageable **Terraform** code from the real environment, with documentation and infrastructure diagrams.
 
 > **Status:** Phases 1 and 2 are done: **Tier 1 (networking)** generates Terraform that validates with a no-changes plan
 > (imports, post-processing, per-region variables, README and PNG/SVG diagrams).
@@ -17,25 +21,25 @@ With the **official image** (recommended) you only need Docker and your `~/.aws`
 and the AWS CLI ship in the image at pinned versions ([09 - Official image](docs/09-container.md), in Portuguese).
 
 ```bash
-export TFZ_IMAGE=ghcr.io/krypton-cloud/aws-terraformizando:0.2.0
-scripts/tfz-docker aws sso login --profile customer --use-device-code   # or aws sso login on the host
-scripts/tfz-docker run                                                 # discovery + generation + validation
+export ISCRIBE_IMAGE=ghcr.io/krypton-cloud/infrascribe:0.2.0-aws
+scripts/iscribe-docker aws sso login --profile customer --use-device-code   # or aws sso login on the host
+scripts/iscribe-docker run                                                 # discovery + generation + validation
 ```
 
-Without a container, using `uv` (results depend on the installed versions; `tfz doctor` warns about it):
+Without a container, using `uv` (results depend on the installed versions; `iscribe doctor` warns about it):
 
 ```bash
 uv sync
-uv run tfz doctor
-uv run tfz connect
-uv run tfz discover
-uv run tfz generate output/<account>/<date>   # Tier 1: VPC, subnets, routes, gateways, SGs, NACLs...
+uv run iscribe doctor
+uv run iscribe connect
+uv run iscribe discover
+uv run iscribe generate output/<account>/<date>   # Tier 1: VPC, subnets, routes, gateways, SGs, NACLs...
 ```
 
 Non-interactive mode (every minimum parameter is required; see [03 - CLI](docs/03-cli.md)):
 
 ```bash
-uv run tfz discover --non-interactive \
+uv run iscribe discover --non-interactive \
   --profile customer-prod --expected-account-id 123456789012 \
   --regions us-east-1,sa-east-1 \
   --client-name "Company X" --operator-name "Jane Doe" \

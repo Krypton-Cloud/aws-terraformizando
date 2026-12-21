@@ -8,7 +8,7 @@ Sem container, com o `uv` local:
 
 ```bash
 uv sync                 # cria .venv e instala dependências (inclui pytest e ruff)
-uv run tfz --help
+uv run iscribe --help
 uv run pytest           # suíte completa, sem rede e sem credenciais reais
 uv run ruff check src tests
 uv run ruff format src tests
@@ -27,12 +27,12 @@ Os testes isolam `~/.aws` (variáveis `AWS_CONFIG_FILE` / `AWS_SHARED_CREDENTIAL
 | `test_profiles.py` | Classificação de perfis, recusa de assume role, nenhuma credencial exposta |
 | `test_sanitize.py` | Valores de variáveis de ambiente e chaves sensíveis removidos antes de gravar |
 | `test_generate.py` | Nomes, seleção com dependências e associações, leitura do HCL (heredocs, strings escapadas), referências sem ciclo, variáveis, sensíveis, listas de objetos → blocos, autocorreção, trava do Terraform, resumo do plan |
-| `test_pipeline.py` | Pipeline completo e `tfz generate` com um Terraform falso (`tests/fixtures/fake_terraform.py`): estrutura de saída, README, validação, perfil e conta da descoberta |
+| `test_pipeline.py` | Pipeline completo e `iscribe generate` com um Terraform falso (`tests/fixtures/fake_terraform.py`): estrutura de saída, README, validação, perfil e conta da descoberta |
 | `test_cli.py` | Modo não interativo aborta com código 2 **sem chamar a AWS** quando falta parâmetro; variáveis de ambiente valem como flags |
 
 ## Adicionar um tipo de recurso ao catálogo
 
-1. Abra (ou crie) `src/terraformizando/catalog/<serviço>.yaml`, onde `<serviço>` é o nome do cliente boto3.
+1. Abra (ou crie) `src/infrascribe/clouds/aws/catalog/<serviço>.yaml`, onde `<serviço>` é o nome do cliente boto3.
 2. Adicione a entrada:
 
 ```yaml
@@ -62,15 +62,15 @@ Em listagens dependentes, o item tem a chave `_parent` com o item pai. Itens que
 
 ## Marcar um tier como implementado
 
-Quando os conversores de um tier existirem (Fase 2+), inclua o número em `IMPLEMENTED_TIERS` em `src/terraformizando/inventory/coverage.py`. Os recursos desse tier passam de ❌ para ✅ no relatório.
+Quando os conversores de um tier existirem (Fase 2+), inclua o número em `IMPLEMENTED_TIERS` em `src/infrascribe/inventory/coverage.py`. Os recursos desse tier passam de ❌ para ✅ no relatório.
 
 ## Problemas conhecidos do ambiente
 
-### `ModuleNotFoundError: No module named 'terraformizando'` no macOS
+### `ModuleNotFoundError: No module named 'infrascribe'` no macOS
 
 No devcontainer isso não acontece: o venv fica fora do repositório.
 
-O Python 3.12+ ignora arquivos `.pth` marcados como ocultos, e pastas sincronizadas pelo iCloud (como `Documentos`) podem marcar os arquivos do `.venv` assim. O `pytest` continua passando (usa `pythonpath`), mas o comando `tfz` falha. Correção:
+O Python 3.12+ ignora arquivos `.pth` marcados como ocultos, e pastas sincronizadas pelo iCloud (como `Documentos`) podem marcar os arquivos do `.venv` assim. O `pytest` continua passando (usa `pythonpath`), mas o comando `iscribe` falha. Correção:
 
 ```bash
 chflags nohidden .venv/lib/python3.*/site-packages/*.pth

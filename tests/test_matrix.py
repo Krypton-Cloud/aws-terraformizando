@@ -7,10 +7,11 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
-from terraformizando.cli.app import app
-from terraformizando.discovery.catalog import load_catalog
-from terraformizando.generate import selection
-from terraformizando.inventory import matrix
+from infrascribe.cli.app import app
+from infrascribe.clouds.aws import rules as aws_rules
+from infrascribe.clouds.aws.discovery.catalog import load_catalog
+from infrascribe.clouds.aws.rules import DERIVED_TYPES
+from infrascribe.inventory import matrix
 
 DOC = Path(__file__).resolve().parents[1] / "docs" / "10-cobertura.md"
 
@@ -29,8 +30,8 @@ def test_every_catalog_entry_has_tier_and_terraform_type() -> None:
 
 
 def test_derived_types_are_really_created_by_selection() -> None:
-    source = inspect.getsource(selection)
-    for derived in selection.DERIVED_TYPES.values():
+    source = inspect.getsource(aws_rules)
+    for derived in DERIVED_TYPES.values():
         for terraform_type, _ in derived:
             assert source.count(f'"{terraform_type}"') >= 2, terraform_type
 

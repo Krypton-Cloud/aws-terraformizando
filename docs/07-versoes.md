@@ -2,7 +2,7 @@
 
 Regra do projeto (A-03): a documentação registra a **versão mais atual** do Terraform e do provider AWS na data de cada versão do projeto.
 
-**Fonte única:** [`src/terraformizando/versions.toml`](../src/terraformizando/versions.toml) (A-27). Dele leem o código gerado, o `tfz doctor`, a checagem de versões da geração e o README gerado. O `Dockerfile` repete os valores nos `ARG` e `tests/test_versions.py` falha se divergirem. O processo de atualização está em [09 - Imagem oficial](09-container.md#atualizar-uma-versão).
+**Fonte única:** [`src/infrascribe/versions.toml`](../src/infrascribe/versions.toml) (A-27). Dele leem o código gerado, o `iscribe doctor`, a checagem de versões da geração e o README gerado. O `Dockerfile` repete os valores nos `ARG` e `tests/test_versions.py` falha se divergirem. Cada nuvem tem a sua tabela `[provider.<nuvem>]` (provider Terraform, plugin do tflint e CLI da imagem); hoje só existe `[provider.aws]`, e `azurerm` e `google` entram com as mesmas chaves (fases M1 e M3). O processo de atualização está em [09 - Imagem oficial](09-container.md#atualizar-uma-versão).
 
 ## Versões atuais
 
@@ -40,7 +40,7 @@ terraform {
 - `.tflint.hcl` habilita o plugin AWS na versão de referência.
 - O README gerado registra as versões usadas e onde a geração rodou (imagem e revisão, ou ambiente local).
 
-## Pré-requisitos verificados por `tfz doctor`
+## Pré-requisitos verificados por `iscribe doctor`
 
 - Python na versão mínima
 - `terraform` no PATH: ✅ na versão de referência, ⚠️ em outra versão, ❌ abaixo do mínimo
@@ -51,7 +51,7 @@ terraform {
 - Ambiente: imagem oficial (com tag e revisão) ou ambiente local
 - Acesso ao `~/.aws/config`
 
-Na imagem oficial, um Terraform diferente do de referência **interrompe** a geração (`TFZ_STRICT_VERSIONS=1`). Fora dela, vira aviso no terminal.
+Na imagem oficial, um Terraform diferente do de referência **interrompe** a geração (`ISCRIBE_STRICT_VERSIONS=1`). Fora dela, vira aviso no terminal.
 
 ## Histórico
 

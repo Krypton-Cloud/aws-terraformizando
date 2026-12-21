@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from terraformizando.generate import scaffold, versions
+from infrascribe.cloud import get_rules
+from infrascribe.generate import scaffold, versions
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -34,9 +35,9 @@ def test_dockerfile_matches_versions_toml(arg: str, expected: str) -> None:
 
 
 def test_generated_code_pins_exact_provider() -> None:
-    assert f'version = "{versions.AWS_PROVIDER_VERSION}"' in scaffold.VERSIONS_TF
-    assert f'required_version = ">= {versions.TERRAFORM_MIN_VERSION}"' in scaffold.VERSIONS_TF
-    assert f'version = "{versions.TFLINT_RULESET_AWS_VERSION}"' in scaffold.TFLINT_HCL
+    assert f'version = "{versions.AWS_PROVIDER_VERSION}"' in scaffold.versions_tf(get_rules("aws"))
+    assert f'required_version = ">= {versions.TERRAFORM_MIN_VERSION}"' in scaffold.versions_tf(get_rules("aws"))
+    assert f'version = "{versions.TFLINT_RULESET_AWS_VERSION}"' in get_rules("aws").terraform.tflint_hcl
 
 
 def test_minimum_not_above_reference() -> None:
@@ -73,9 +74,18 @@ def test_lock_file_copied_when_configured(tmp_path: Path, monkeypatch: pytest.Mo
 
 
 def test_strict_mode_blocks_other_terraform(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from terraformizando.generate import pipeline
+    from infrascribe.generate import pipeline
 
     monkeypatch.setattr(pipeline.Terraform, "version", lambda self: "1.0.0")
     monkeypatch.setenv(versions.ENV_STRICT, "1")
     with pytest.raises(pipeline.TerraformVersionMismatch):
         pipeline.run_generation(tmp_path, selection=None, result=None, profile=None)  # type: ignore[arg-type]
+
+
+def test_dockerfile_has_one_runtime_per_cloud() -> None:
+    """A-34: uma imagem por nuvem; ``runtime`` continua sendo o alvo padrão (hoje, a AWS)."""
+    text = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    stages = {name: base for base, name in re.findall(r"^FROM (\S+) AS (\S+)$", text, flags=re.MULTILINE)}
+    for cloud in versions.PROVIDERS:
+        assert f"runtime-{cloud}" in stages, f"Dockerfile sem o alvo runtime-{cloud}"
+    assert stages["runtime"] == "runtime-aws"

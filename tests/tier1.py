@@ -5,8 +5,8 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from pathlib import Path
 
-from terraformizando.inventory.coverage import classify_all
-from terraformizando.inventory.models import DiscoveryMeta, DiscoveryResult, InventoryItem, ItemSource
+from infrascribe.inventory.coverage import classify_all
+from infrascribe.inventory.models import DiscoveryMeta, DiscoveryResult, InventoryItem, ItemSource
 
 FIXTURES = Path(__file__).parent / "fixtures"
 ACCOUNT = "123456789012"
@@ -119,9 +119,9 @@ def discovery() -> DiscoveryResult:
         meta=DiscoveryMeta(
             tool_version="test",
             started_at=datetime(2026, 12, 5, tzinfo=UTC),
-            account_id=ACCOUNT,
-            account_alias="exemplo",
-            caller_arn=f"arn:aws:iam::{ACCOUNT}:user/teste",
+            scope_id=ACCOUNT,
+            scope_alias="exemplo",
+            identity=f"arn:aws:iam::{ACCOUNT}:user/teste",
             partition="aws",
             profile="exemplo",
             profile_kind="sso",

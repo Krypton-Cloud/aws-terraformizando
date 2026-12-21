@@ -1,7 +1,7 @@
 import pytest
 from botocore.stub import Stubber
 
-from terraformizando.aws.guard import ReadOnlyViolation
+from infrascribe.clouds.aws.guard import ReadOnlyViolation
 
 
 def test_guard_blocks_write_before_sending(client_factory):
@@ -25,8 +25,8 @@ def test_guard_allows_read(client_factory):
 
 def test_every_write_operation_of_every_catalog_service_is_blocked(fake_session):
     """Varre os modelos do botocore: nenhuma operação de escrita passa pela política."""
-    from terraformizando.aws.policy import deny_reason, is_read_verb
-    from terraformizando.discovery.catalog import load_catalog
+    from infrascribe.clouds.aws.discovery.catalog import load_catalog
+    from infrascribe.clouds.aws.policy import deny_reason, is_read_verb
 
     for service in load_catalog().services:
         model = fake_session._session.get_service_model(service)

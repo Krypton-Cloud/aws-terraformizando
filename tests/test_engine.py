@@ -1,8 +1,8 @@
-from terraformizando.aws.policy import deny_reason
-from terraformizando.discovery.catalog import load_catalog
-from terraformizando.discovery.engine import DiscoveryEngine
-from terraformizando.inventory.coverage import classify, summarize
-from terraformizando.inventory.models import (
+from infrascribe.clouds.aws.discovery.catalog import load_catalog
+from infrascribe.clouds.aws.discovery.engine import DiscoveryEngine
+from infrascribe.clouds.aws.policy import deny_reason
+from infrascribe.inventory.coverage import classify, summarize
+from infrascribe.inventory.models import (
     CallOutcome,
     DiscoveryMeta,
     DiscoveryResult,
@@ -179,9 +179,9 @@ def test_coverage_statuses():
         meta=DiscoveryMeta(
             tool_version="t",
             started_at="2026-11-09T00:00:00Z",
-            account_id=ACCOUNT,
-            account_alias=None,
-            caller_arn="arn",
+            scope_id=ACCOUNT,
+            scope_alias=None,
+            identity="arn",
             partition="aws",
             profile="p",
             profile_kind="sso",
@@ -233,9 +233,9 @@ def _meta():
     return DiscoveryMeta(
         tool_version="t",
         started_at="2026-11-09T00:00:00Z",
-        account_id=ACCOUNT,
-        account_alias=None,
-        caller_arn="arn",
+        scope_id=ACCOUNT,
+        scope_alias=None,
+        identity="arn",
         partition="aws",
         profile="p",
         profile_kind="sso",

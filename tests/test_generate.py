@@ -4,11 +4,12 @@ import json
 
 import pytest
 
-from terraformizando.generate import hcl, postprocess
-from terraformizando.generate.naming import NameRegistry, short_id, snake
-from terraformizando.generate.selection import Origin, build_selection, make_filter
-from terraformizando.generate.terraform import Terraform, TerraformNotAllowed, check_allowed
-from terraformizando.generate.validate import summarize_plan
+from infrascribe.cloud import get_rules
+from infrascribe.generate import hcl, postprocess
+from infrascribe.generate.naming import NameRegistry, short_id, snake
+from infrascribe.generate.selection import Origin, build_selection, make_filter
+from infrascribe.generate.terraform import Terraform, TerraformNotAllowed, check_allowed
+from infrascribe.generate.validate import summarize_plan
 from tests.tier1 import FIXTURES, discovery
 
 # ---------------------------------------------------------------- nomes
@@ -101,7 +102,7 @@ def _processed():
     result = discovery()
     sel = build_selection(result)
     # A VPN não é do Tier 1 de exemplo; acrescenta uma entrada para exercitar o caso sensível.
-    from terraformizando.generate.selection import SelectionEntry
+    from infrascribe.generate.selection import SelectionEntry
 
     entries = sel.for_context("us-east-1") + [
         SelectionEntry(
@@ -157,6 +158,20 @@ def test_postprocess_variables_and_sensitive():
     assert "# vpn_connection_office_tunnel1_preshared_key" in tfvars
     variables = postprocess.render_variables(out.variables)
     assert "sensitive   = true" in variables
+
+
+def test_postprocess_does_not_depend_on_generated_file_order():
+    """O ``generate-config-out`` muda a ordem dos recursos a cada execução; a saída não pode mudar junto."""
+    from infrascribe.generate import hcl
+
+    _, entries = _processed()
+    text = _generated()
+    shuffled = "\n".join(r.render() for r in reversed(hcl.parse_resources(text)))
+    a = postprocess.process(text, entries, "us-east-1")
+    b = postprocess.process(shuffled, entries, "us-east-1")
+    assert a.files == b.files
+    assert [v.name for v in a.variables] == [v.name for v in b.variables]
+    assert a.kept_literals == b.kept_literals
 
 
 def test_postprocess_reports_missing():
@@ -291,7 +306,7 @@ def test_zero_value_rejected_by_provider_is_removed():
 
 def test_nested_blocks_written_by_generator_lose_empty_fields():
     """``aws_default_network_acl`` vem com ``egress { ... }`` já em bloco e ``ipv6_cidr_block = ""``."""
-    from terraformizando.generate import hcl
+    from infrascribe.generate import hcl
 
     text = (
         'resource "aws_default_network_acl" "d" {\n'
@@ -305,7 +320,7 @@ def test_nested_blocks_written_by_generator_lose_empty_fields():
         "}\n"
     )
     res = hcl.parse_resources(text)[0]
-    postprocess._attributes_to_blocks(res)
+    postprocess._attributes_to_blocks(res, get_rules("aws"))
     rendered = res.render()
     assert "ipv6_cidr_block" not in rendered
     assert 'cidr_block      = "0.0.0.0/0"' in rendered and "rule_no" in rendered
@@ -368,7 +383,7 @@ def test_attribute_lists_become_blocks_without_empty_fields():
 
 
 def test_default_route_table_is_imported_by_vpc_id():
-    from terraformizando.generate.selection import import_id_for
+    from infrascribe.clouds.aws.rules import import_id_for
     from tests.tier1 import item
 
     rt = item("route_table", "aws_default_route_table", "rtb-1", {"RouteTableId": "rtb-1", "VpcId": "vpc-9"})
@@ -377,7 +392,7 @@ def test_default_route_table_is_imported_by_vpc_id():
 
 
 def test_vpc_flow_log_belongs_to_its_vpc():
-    from terraformizando.generate.selection import _vpc_of
+    from infrascribe.clouds.aws.rules import vpc_of as _vpc_of
     from tests.tier1 import item
 
     assert _vpc_of(item("flow_log", "aws_flow_log", "fl-1", {"FlowLogId": "fl-1", "ResourceId": "vpc-7"})) == "vpc-7"

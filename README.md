@@ -1,11 +1,15 @@
-# aws-terraformizando
+# Infrascribe
+
+**Infrascribe — o as-built da sua nuvem, em código.**
 
 [![CI](https://github.com/Krypton-Cloud/aws-terraformizando/actions/workflows/ci.yml/badge.svg)](https://github.com/Krypton-Cloud/aws-terraformizando/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
 **Português** · [English](README.en.md)
 
-CLI interativa (com modo não interativo via flags) que **lê** uma conta AWS existente e gera código **Terraform** confiável e gerenciável a partir do ambiente real, com documentação e diagrama da infraestrutura.
+> O projeto se chamava **aws-terraformizando**. O comando antigo `tfz` e as variáveis `TFZ_*` continuam funcionando nesta versão, com aviso; use `iscribe` e `ISCRIBE_*`.
+
+CLI interativa (com modo não interativo via flags) que **lê** uma conta AWS existente (Azure e GCP a caminho, ver [11 - Multicloud](docs/11-multicloud.md)) e gera código **Terraform** confiável e gerenciável a partir do ambiente real, com documentação e diagrama da infraestrutura.
 
 > **Status:** Fases 1 e 2 concluídas: o **Tier 1 (rede)** gera código Terraform validado com plan sem alterações
 > (imports, pós-processamento, variáveis por região, README e diagramas PNG/SVG).
@@ -17,25 +21,25 @@ Com a **imagem oficial** (recomendado): só precisa de Docker e do seu `~/.aws`.
 vêm na imagem, em versões travadas ([09 - Imagem oficial](docs/09-container.md)).
 
 ```bash
-export TFZ_IMAGE=ghcr.io/krypton-cloud/aws-terraformizando:0.2.0
-scripts/tfz-docker aws sso login --profile cliente --use-device-code   # ou aws sso login no host
-scripts/tfz-docker run                                                # descoberta + geração + validação
+export ISCRIBE_IMAGE=ghcr.io/krypton-cloud/infrascribe:0.2.0-aws
+scripts/iscribe-docker aws sso login --profile cliente --use-device-code   # ou aws sso login no host
+scripts/iscribe-docker run                                                # descoberta + geração + validação
 ```
 
-Sem container, com `uv` (o resultado depende das versões instaladas; `tfz doctor` avisa):
+Sem container, com `uv` (o resultado depende das versões instaladas; `iscribe doctor` avisa):
 
 ```bash
 uv sync
-uv run tfz doctor
-uv run tfz connect
-uv run tfz discover
-uv run tfz generate output/<conta>/<data>   # Tier 1: VPC, subnets, rotas, gateways, SGs, NACLs...
+uv run iscribe doctor
+uv run iscribe connect
+uv run iscribe discover
+uv run iscribe generate output/<conta>/<data>   # Tier 1: VPC, subnets, rotas, gateways, SGs, NACLs...
 ```
 
 Modo não interativo (todos os parâmetros mínimos são obrigatórios; ver [03 - CLI](docs/03-cli.md)):
 
 ```bash
-uv run tfz discover --non-interactive \
+uv run iscribe discover --non-interactive \
   --profile cliente-prod --expected-account-id 123456789012 \
   --regions us-east-1,sa-east-1 \
   --client-name "Empresa X Ltda" --operator-name "Paulo Frugis" \
@@ -63,7 +67,7 @@ uv run tfz discover --non-interactive \
 | [07 - Versões](docs/07-versoes.md) | Versões de Terraform, provider e Python de referência |
 | [08 - Desenvolvimento](docs/08-desenvolvimento.md) | Testes, estrutura do código, como adicionar tipos ao catálogo |
 | [09 - Imagem oficial](docs/09-container.md) | Ambiente de referência em container, devcontainer, CI e publicação |
-| [10 - Cobertura de serviços](docs/10-cobertura.md) | Matriz gerada do catálogo: o que é identificado, o que converte e o que já foi validado (`tfz catalog`) |
+| [10 - Cobertura de serviços](docs/10-cobertura.md) | Matriz gerada do catálogo: o que é identificado, o que converte e o que já foi validado (`iscribe catalog`) |
 | [11 - GCP e Azure](docs/11-multicloud.md) | Arquitetura multicloud aprovada, fases M0–M4 e decisões A-28 a A-35 |
 
 ## Stack
