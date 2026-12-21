@@ -1,7 +1,9 @@
 # 11 - GCP e Azure
 
 > **Status (2026-12-21):** proposta aprovada; as decisões D-13 a D-20 foram confirmadas como A-28 a A-35.
-> Nada de GCP ou Azure está implementado. A Fase M0 (núcleo comum) foi concluída em 2026-12-21 (resultado no fim deste documento); a próxima é a M1 (Azure, descoberta).
+> ⚠️ **Azure e GCP estão em testes**: só a AWS é suportada para uso com clientes.
+>
+> A Fase M0 (núcleo comum) foi concluída em 2026-12-21. A M1 (Azure, descoberta) está implementada e testada com transporte HTTP falso; falta a validação numa subscription real (seção "Fase M1" no fim deste documento). Nada de GCP está implementado.
 
 ## Objetivo
 
@@ -92,7 +94,7 @@ Em GCP, rede, rotas e firewall vão para o contexto `global` e as subnets ficam 
 | Fase | Entrega | Critério de pronto |
 |---|---|---|
 | **M0 - Núcleo comum** ✅ | Separar núcleo e `clouds/aws` sem mudar comportamento; `--cloud aws` como padrão | Suíte inteira verde e o mesmo plan sem alterações na conta real (39 importações). Concluída em 2026-12-21 |
-| **M1 - Azure, descoberta** | Login, escolha de subscription e regiões, trava de leitura, Resource Graph, relatório de cobertura | `iscribe discover --cloud azure` lista a subscription inteira só com chamadas de leitura |
+| **M1 - Azure, descoberta** 🚧 | Login, escolha de subscription e regiões, trava de leitura, Resource Graph, relatório de cobertura | `iscribe discover --cloud azure` lista a subscription inteira só com chamadas de leitura |
 | **M2 - Azure, Tier 1 (rede)** | Resource groups, VNets, subnets, NSGs e regras, route tables, public IPs, NAT gateway, peerings, private endpoints, diagramas | Plan sem alterações numa subscription real |
 | **M3 - GCP, descoberta** | ADC, projeto e regiões, trava de leitura, Asset Inventory | `iscribe discover --cloud gcp` lista o projeto inteiro |
 | **M4 - GCP, Tier 1 (rede)** | Redes, subnets, firewall, rotas, Cloud Router/NAT, endereços, peering, rede `default` | Plan sem alterações num projeto real |
@@ -164,3 +166,21 @@ Os sete passos viraram um commit cada, com a suíte verde em todos. Na conta rea
 
 A comparação revelou um defeito anterior à M0: duas gerações seguidas da mesma descoberta podiam diferir, porque o `generate-config-out` muda a ordem dos recursos a cada execução e o pós-processamento seguia essa ordem (num ciclo de referências entre dois security groups, o lado que ficava literal mudava, e também a ordem das variáveis). Corrigido num commit à parte: o pós-processamento segue a ordem da seleção, e a referência da comparação foi gerada pelo código de antes da M0 com só essa correção aplicada.
 
+## Fase M1 — Azure, descoberta
+
+Implementada em `src/infrascribe/clouds/azure/`:
+
+| Arquivo | O que faz |
+|---|---|
+| `auth.py` | Login pelo Azure CLI (`AzureCliCredential`) ou device code; identidade lida do token; lista e valida a subscription (`--expected-subscription-id`), que precisa estar `Enabled`; regiões físicas da subscription |
+| `guard.py` | Trava de somente leitura: primeira política do pipeline do azure-core, antes do token. Só passam `GET`/`HEAD` para `https://management.azure.com` e o `POST` de consulta do Resource Graph; `PUT`, `PATCH`, `DELETE`, ações `POST` (`listKeys`, `appsettings/list`...) e outros hosts levantam `ReadOnlyViolation` sem sair da máquina |
+| `http.py` | Cliente mínimo do ARM sobre o azure-core (retry, paginação por `nextLink` e `$skipToken`, erros com código do ARM). Só depende de `azure-identity` |
+| `catalog.yaml` / `catalog.py` | 95 tipos do ARM → recurso `azurerm`, tier (mesmos da AWS), escopo e se é criado pelo Azure |
+| `discovery.py` | Duas consultas ao Resource Graph (`resources` e os resource groups de `resourcecontainers`) cobrem a subscription inteira, sem habilitar nada. Contexto = região do recurso; resource groups e recursos globais em `global` (A-33); regiões não escolhidas ficam como fora do escopo |
+| `sanitize.py` | Troca valores sensíveis de `properties` por `***REDACTED***` antes de gravar |
+
+Itens criados pelo Azure (Network Watcher, `NetworkWatcherRG`, `DefaultResourceGroup-*`, `MC_*` do AKS, banco `master` do SQL, recursos com `managedBy`) aparecem como gerenciados, como a VPC default na AWS. Tipos fora do catálogo aparecem como não classificados, com o tipo do ARM no motivo, para guiar a expansão do catálogo.
+
+Na M1 nenhum tier do Azure converte: o relatório mostra o que existe e qual recurso `azurerm` vai cobrir cada tipo. `iscribe run --cloud azure` e `generate` sobre uma descoberta do Azure terminam com código `2` dizendo que a geração chega na M2.
+
+**Falta:** rodar `iscribe discover --cloud azure` numa subscription real (papel Reader) e conferir o critério de pronto; os testes cobrem o fluxo de ponta a ponta com transporte falso e verificam que só saem `GET` e o `POST` do Resource Graph.

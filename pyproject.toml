@@ -14,6 +14,7 @@ classifiers = [
 ]
 
 dependencies = [
+    "azure-identity>=1.25",
     "boto3>=1.40",
     "diagrams>=0.24",
     "jmespath>=1.0",

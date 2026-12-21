@@ -1,0 +1,121 @@
+# Catálogo do Azure: tipo do ARM (como o Resource Graph devolve, em minúsculas) → recurso do provider
+# azurerm. Mesmos tiers da AWS (docs/10). Na M1 nenhum tier converte ainda; a M2 implementa o Tier 1.
+#
+#   type            tipo do ARM, em minúsculas
+#   name            nome curto do tipo no relatório
+#   terraform_type  recurso azurerm (null = sem recurso equivalente no provider)
+#   tier            tier de conversão
+#   scope           regional (padrão) ou global (contexto global, como os resource groups, A-33)
+#   managed         true = criado pelo próprio Azure (como a VPC default da AWS)
+#   note            observação para o relatório e para quem implementar o conversor
+resources:
+  # ---------- Tier 1: rede ----------
+  - {type: microsoft.resources/subscriptions/resourcegroups, name: resource_group, terraform_type: azurerm_resource_group, tier: 1, scope: global}
+  - {type: microsoft.network/virtualnetworks, name: virtual_network, terraform_type: azurerm_virtual_network, tier: 1, note: "Subnets e peerings vêm dentro da VNet (properties.subnets, properties.virtualNetworkPeerings)"}
+  - {type: microsoft.network/networksecuritygroups, name: network_security_group, terraform_type: azurerm_network_security_group, tier: 1, note: "Regras em properties.securityRules"}
+  - {type: microsoft.network/applicationsecuritygroups, name: application_security_group, terraform_type: azurerm_application_security_group, tier: 1}
+  - {type: microsoft.network/routetables, name: route_table, terraform_type: azurerm_route_table, tier: 1}
+  - {type: microsoft.network/publicipaddresses, name: public_ip, terraform_type: azurerm_public_ip, tier: 1}
+  - {type: microsoft.network/publicipprefixes, name: public_ip_prefix, terraform_type: azurerm_public_ip_prefix, tier: 1}
+  - {type: microsoft.network/natgateways, name: nat_gateway, terraform_type: azurerm_nat_gateway, tier: 1}
+  - {type: microsoft.network/networkinterfaces, name: network_interface, terraform_type: azurerm_network_interface, tier: 1}
+  - {type: microsoft.network/privateendpoints, name: private_endpoint, terraform_type: azurerm_private_endpoint, tier: 1}
+  - {type: microsoft.network/privatelinkservices, name: private_link_service, terraform_type: azurerm_private_link_service, tier: 1}
+  - {type: microsoft.network/virtualnetworkgateways, name: virtual_network_gateway, terraform_type: azurerm_virtual_network_gateway, tier: 1}
+  - {type: microsoft.network/localnetworkgateways, name: local_network_gateway, terraform_type: azurerm_local_network_gateway, tier: 1}
+  - {type: microsoft.network/connections, name: vpn_connection, terraform_type: azurerm_virtual_network_gateway_connection, tier: 1}
+  - {type: microsoft.network/expressroutecircuits, name: expressroute_circuit, terraform_type: azurerm_express_route_circuit, tier: 1}
+  - {type: microsoft.network/bastionhosts, name: bastion_host, terraform_type: azurerm_bastion_host, tier: 1}
+  - {type: microsoft.network/ddosprotectionplans, name: ddos_protection_plan, terraform_type: azurerm_network_ddos_protection_plan, tier: 1}
+  - {type: microsoft.network/virtualwans, name: virtual_wan, terraform_type: azurerm_virtual_wan, tier: 1}
+  - {type: microsoft.network/virtualhubs, name: virtual_hub, terraform_type: azurerm_virtual_hub, tier: 1}
+  - {type: microsoft.network/azurefirewalls, name: firewall, terraform_type: azurerm_firewall, tier: 1}
+  - {type: microsoft.network/firewallpolicies, name: firewall_policy, terraform_type: azurerm_firewall_policy, tier: 1}
+  - {type: microsoft.network/ipgroups, name: ip_group, terraform_type: azurerm_ip_group, tier: 1}
+  - {type: microsoft.network/networkwatchers, name: network_watcher, terraform_type: azurerm_network_watcher, tier: 1, managed: true, note: "Criado automaticamente pelo Azure em cada região com VNet (resource group NetworkWatcherRG)"}
+  - {type: microsoft.network/networkwatchers/flowlogs, name: flow_log, terraform_type: azurerm_network_watcher_flow_log, tier: 1}
+
+  # ---------- Tier 2: computação ----------
+  - {type: microsoft.compute/virtualmachines, name: virtual_machine, terraform_type: azurerm_linux_virtual_machine, tier: 2, note: "azurerm_windows_virtual_machine quando properties.storageProfile.osDisk.osType = Windows"}
+  - {type: microsoft.compute/virtualmachinescalesets, name: vm_scale_set, terraform_type: azurerm_linux_virtual_machine_scale_set, tier: 2, note: "Versão Windows conforme o SO"}
+  - {type: microsoft.compute/virtualmachines/extensions, name: vm_extension, terraform_type: azurerm_virtual_machine_extension, tier: 2}
+  - {type: microsoft.compute/disks, name: managed_disk, terraform_type: azurerm_managed_disk, tier: 2}
+  - {type: microsoft.compute/snapshots, name: snapshot, terraform_type: azurerm_snapshot, tier: 2}
+  - {type: microsoft.compute/images, name: image, terraform_type: azurerm_image, tier: 2}
+  - {type: microsoft.compute/galleries, name: image_gallery, terraform_type: azurerm_shared_image_gallery, tier: 2}
+  - {type: microsoft.compute/availabilitysets, name: availability_set, terraform_type: azurerm_availability_set, tier: 2}
+  - {type: microsoft.compute/proximityplacementgroups, name: proximity_placement_group, terraform_type: azurerm_proximity_placement_group, tier: 2}
+  - {type: microsoft.compute/sshpublickeys, name: ssh_public_key, terraform_type: azurerm_ssh_public_key, tier: 2}
+  - {type: microsoft.compute/diskencryptionsets, name: disk_encryption_set, terraform_type: azurerm_disk_encryption_set, tier: 2}
+  - {type: microsoft.compute/hostgroups, name: dedicated_host_group, terraform_type: azurerm_dedicated_host_group, tier: 2}
+  - {type: microsoft.compute/restorepointcollections, name: restore_point_collection, terraform_type: null, tier: 2, note: "Pontos de restauração criados pelo Azure Backup"}
+  - {type: microsoft.network/loadbalancers, name: load_balancer, terraform_type: azurerm_lb, tier: 2}
+  - {type: microsoft.network/applicationgateways, name: application_gateway, terraform_type: azurerm_application_gateway, tier: 2}
+  - {type: microsoft.network/applicationgatewaywebapplicationfirewallpolicies, name: waf_policy, terraform_type: azurerm_web_application_firewall_policy, tier: 2}
+
+  # ---------- Tier 3: identidade e segurança ----------
+  - {type: microsoft.keyvault/vaults, name: key_vault, terraform_type: azurerm_key_vault, tier: 3, note: "Só o cofre e suas políticas; valores de segredos nunca são lidos"}
+  - {type: microsoft.keyvault/managedhsms, name: managed_hsm, terraform_type: azurerm_key_vault_managed_hardware_security_module, tier: 3}
+  - {type: microsoft.managedidentity/userassignedidentities, name: user_assigned_identity, terraform_type: azurerm_user_assigned_identity, tier: 3}
+
+  # ---------- Tier 4: dados e armazenamento ----------
+  - {type: microsoft.storage/storageaccounts, name: storage_account, terraform_type: azurerm_storage_account, tier: 4}
+  - {type: microsoft.sql/servers, name: sql_server, terraform_type: azurerm_mssql_server, tier: 4}
+  - {type: microsoft.sql/servers/databases, name: sql_database, terraform_type: azurerm_mssql_database, tier: 4, note: "O banco master é do próprio servidor e não é convertido"}
+  - {type: microsoft.sql/servers/elasticpools, name: sql_elastic_pool, terraform_type: azurerm_mssql_elasticpool, tier: 4}
+  - {type: microsoft.sql/managedinstances, name: sql_managed_instance, terraform_type: azurerm_mssql_managed_instance, tier: 4}
+  - {type: microsoft.dbforpostgresql/flexibleservers, name: postgresql_flexible_server, terraform_type: azurerm_postgresql_flexible_server, tier: 4}
+  - {type: microsoft.dbformysql/flexibleservers, name: mysql_flexible_server, terraform_type: azurerm_mysql_flexible_server, tier: 4}
+  - {type: microsoft.documentdb/databaseaccounts, name: cosmosdb_account, terraform_type: azurerm_cosmosdb_account, tier: 4}
+  - {type: microsoft.cache/redis, name: redis_cache, terraform_type: azurerm_redis_cache, tier: 4}
+  - {type: microsoft.recoveryservices/vaults, name: recovery_services_vault, terraform_type: azurerm_recovery_services_vault, tier: 4}
+  - {type: microsoft.dataprotection/backupvaults, name: backup_vault, terraform_type: azurerm_data_protection_backup_vault, tier: 4}
+  - {type: microsoft.datafactory/factories, name: data_factory, terraform_type: azurerm_data_factory, tier: 4}
+  - {type: microsoft.synapse/workspaces, name: synapse_workspace, terraform_type: azurerm_synapse_workspace, tier: 4}
+  - {type: microsoft.databricks/workspaces, name: databricks_workspace, terraform_type: azurerm_databricks_workspace, tier: 4}
+  - {type: microsoft.netapp/netappaccounts, name: netapp_account, terraform_type: azurerm_netapp_account, tier: 4}
+
+  # ---------- Tier 5: serverless e integração ----------
+  - {type: microsoft.web/serverfarms, name: app_service_plan, terraform_type: azurerm_service_plan, tier: 5}
+  - {type: microsoft.web/sites, name: web_app, terraform_type: azurerm_linux_web_app, tier: 5, note: "Function app ou Windows conforme kind (functionapp, app,linux...)"}
+  - {type: microsoft.web/staticsites, name: static_web_app, terraform_type: azurerm_static_web_app, tier: 5}
+  - {type: microsoft.web/connections, name: api_connection, terraform_type: azurerm_api_connection, tier: 5}
+  - {type: microsoft.logic/workflows, name: logic_app_workflow, terraform_type: azurerm_logic_app_workflow, tier: 5}
+  - {type: microsoft.apimanagement/service, name: api_management, terraform_type: azurerm_api_management, tier: 5}
+  - {type: microsoft.servicebus/namespaces, name: servicebus_namespace, terraform_type: azurerm_servicebus_namespace, tier: 5}
+  - {type: microsoft.eventhub/namespaces, name: eventhub_namespace, terraform_type: azurerm_eventhub_namespace, tier: 5}
+  - {type: microsoft.eventgrid/topics, name: eventgrid_topic, terraform_type: azurerm_eventgrid_topic, tier: 5}
+  - {type: microsoft.eventgrid/systemtopics, name: eventgrid_system_topic, terraform_type: azurerm_eventgrid_system_topic, tier: 5}
+  - {type: microsoft.relay/namespaces, name: relay_namespace, terraform_type: azurerm_relay_namespace, tier: 5}
+  - {type: microsoft.signalrservice/signalr, name: signalr_service, terraform_type: azurerm_signalr_service, tier: 5}
+
+  # ---------- Tier 6: containers ----------
+  - {type: microsoft.containerservice/managedclusters, name: aks_cluster, terraform_type: azurerm_kubernetes_cluster, tier: 6}
+  - {type: microsoft.containerregistry/registries, name: container_registry, terraform_type: azurerm_container_registry, tier: 6}
+  - {type: microsoft.app/managedenvironments, name: container_app_environment, terraform_type: azurerm_container_app_environment, tier: 6}
+  - {type: microsoft.app/containerapps, name: container_app, terraform_type: azurerm_container_app, tier: 6}
+  - {type: microsoft.containerinstance/containergroups, name: container_group, terraform_type: azurerm_container_group, tier: 6}
+
+  # ---------- Tier 7: DNS e borda ----------
+  - {type: microsoft.network/dnszones, name: dns_zone, terraform_type: azurerm_dns_zone, tier: 7, scope: global}
+  - {type: microsoft.network/privatednszones, name: private_dns_zone, terraform_type: azurerm_private_dns_zone, tier: 7, scope: global}
+  - {type: microsoft.network/privatednszones/virtualnetworklinks, name: private_dns_zone_vnet_link, terraform_type: azurerm_private_dns_zone_virtual_network_link, tier: 7, scope: global}
+  - {type: microsoft.network/trafficmanagerprofiles, name: traffic_manager_profile, terraform_type: azurerm_traffic_manager_profile, tier: 7, scope: global}
+  - {type: microsoft.cdn/profiles, name: cdn_profile, terraform_type: azurerm_cdn_frontdoor_profile, tier: 7, scope: global, note: "azurerm_cdn_profile para SKUs clássicos de CDN"}
+  - {type: microsoft.network/frontdoors, name: front_door_classic, terraform_type: azurerm_frontdoor, tier: 7, scope: global, note: "Front Door clássico, descontinuado pela Microsoft"}
+  - {type: microsoft.network/frontdoorwebapplicationfirewallpolicies, name: front_door_waf_policy, terraform_type: azurerm_cdn_frontdoor_firewall_policy, tier: 7, scope: global}
+
+  # ---------- Tier 8: observabilidade e governança ----------
+  - {type: microsoft.operationalinsights/workspaces, name: log_analytics_workspace, terraform_type: azurerm_log_analytics_workspace, tier: 8}
+  - {type: microsoft.operationsmanagement/solutions, name: log_analytics_solution, terraform_type: azurerm_log_analytics_solution, tier: 8}
+  - {type: microsoft.insights/components, name: application_insights, terraform_type: azurerm_application_insights, tier: 8}
+  - {type: microsoft.insights/workbooks, name: workbook, terraform_type: azurerm_application_insights_workbook, tier: 8}
+  - {type: microsoft.insights/actiongroups, name: action_group, terraform_type: azurerm_monitor_action_group, tier: 8, scope: global}
+  - {type: microsoft.insights/metricalerts, name: metric_alert, terraform_type: azurerm_monitor_metric_alert, tier: 8, scope: global}
+  - {type: microsoft.insights/activitylogalerts, name: activity_log_alert, terraform_type: azurerm_monitor_activity_log_alert, tier: 8, scope: global}
+  - {type: microsoft.insights/scheduledqueryrules, name: scheduled_query_rule, terraform_type: azurerm_monitor_scheduled_query_rules_alert_v2, tier: 8}
+  - {type: microsoft.insights/datacollectionrules, name: data_collection_rule, terraform_type: azurerm_monitor_data_collection_rule, tier: 8}
+  - {type: microsoft.insights/datacollectionendpoints, name: data_collection_endpoint, terraform_type: azurerm_monitor_data_collection_endpoint, tier: 8}
+  - {type: microsoft.alertsmanagement/smartdetectoralertrules, name: smart_detector_alert_rule, terraform_type: azurerm_monitor_smart_detector_alert_rule, tier: 8, scope: global, note: "O Application Insights cria uma (Failure Anomalies) automaticamente"}
+  - {type: microsoft.automation/automationaccounts, name: automation_account, terraform_type: azurerm_automation_account, tier: 8}
+  - {type: microsoft.portal/dashboards, name: dashboard, terraform_type: azurerm_portal_dashboard, tier: 8}

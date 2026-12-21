@@ -13,12 +13,11 @@ from typing import Any
 import boto3
 
 from infrascribe.clouds.aws.policy import AUTH_SERVICES, deny_reason
+from infrascribe.errors import ReadOnlyViolation
+
+__all__ = ["ReadOnlyViolation", "install_read_only_guard"]
 
 _MARKER = "_infrascribe_guard_installed"
-
-
-class ReadOnlyViolation(RuntimeError):
-    """Tentativa de chamada fora da política de somente leitura. Indica bug na ferramenta."""
 
 
 def _guard(model: Any = None, **_: Any) -> None:

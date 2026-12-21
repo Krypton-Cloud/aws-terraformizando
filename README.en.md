@@ -9,11 +9,16 @@
 
 > The project used to be called **aws-terraformizando**. The old `tfz` command and `TFZ_*` variables still work in this release, with a warning; use `iscribe` and `ISCRIBE_*`.
 
-An interactive CLI (with a non-interactive mode driven by flags) that **reads** an existing AWS account (Azure and GCP on the way, see [11 - Multicloud](docs/11-multicloud.md)) and generates reliable, manageable **Terraform** code from the real environment, with documentation and infrastructure diagrams.
+An interactive CLI (with a non-interactive mode driven by flags) that **reads** an existing AWS account (Azure and GCP in testing, see below) and generates reliable, manageable **Terraform** code from the real environment, with documentation and infrastructure diagrams.
 
 > **Status:** Phases 1 and 2 are done: **Tier 1 (networking)** generates Terraform that validates with a no-changes plan
 > (imports, post-processing, per-region variables, README and PNG/SVG diagrams).
 > The docs in `docs/` (in Portuguese) are the project's source of truth.
+
+> ⚠️ **Azure and GCP are in testing.** Only **AWS** is supported for client work.
+> Azure already does discovery (`iscribe discover --cloud azure`: inventory and coverage report), not yet validated
+> on a real subscription and without code generation; GCP has nothing implemented yet.
+> Track it in [11 - Multicloud](docs/11-multicloud.md).
 
 ## Quick start
 

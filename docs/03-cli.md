@@ -43,8 +43,8 @@ A ferramenta funciona em dois modos:
 
 | Comando | Obrigatórios |
 |---|---|
-| `iscribe connect` | `--profile` |
-| `iscribe discover` | `--profile`, `--regions`, `--client-name`, `--operator-name`, `--output-dir` |
+| `iscribe connect` | `--profile` (AWS) ou `--subscription-id` (Azure) |
+| `iscribe discover` | `--profile` (AWS) ou `--subscription-id` (Azure), `--regions`, `--client-name`, `--operator-name`, `--output-dir` |
 | `iscribe generate` | `--selection`, `--yes` (o perfil e a conta vêm do `discovery.json`) |
 | `iscribe run` | todos da tabela abaixo |
 
@@ -65,8 +65,26 @@ Cada flag também pode vir da variável de ambiente indicada.
 | Flag | Padrão | Descrição |
 |---|---|---|
 | `--non-interactive` | desligado | Ativa o modo não interativo |
-| `--cloud` (`ISCRIBE_CLOUD`) | `aws` | Nuvem de origem, em `connect`, `discover`, `run` e `catalog`. Hoje só `aws`; `azure` e `gcp` chegam nas fases M1–M4 ([11 - Multicloud](11-multicloud.md)). Outro valor termina com código `2` antes de qualquer chamada. `generate`, `report` e `validate` leem a nuvem da execução salva. `--profile` e `--expected-account-id` valem só para `aws` |
+| `--cloud` (`ISCRIBE_CLOUD`) | `aws` | Nuvem de origem, em `connect`, `discover`, `run` e `catalog`: `aws` ou `azure` (**em testes**: a CLI avisa a cada uso; só a AWS é suportada para clientes) (só descoberta até a M2; `run --cloud azure` e `generate` sobre uma descoberta do Azure terminam com código `2` explicando isso). `gcp` chega nas fases M3–M4 ([11 - Multicloud](11-multicloud.md)). Outro valor termina com código `2` antes de qualquer chamada. `generate`, `report` e `validate` leem a nuvem da execução salva. `--profile` e `--expected-account-id` valem só para `aws` |
 | `--expected-account-id` | — | Aborta se a conta do perfil for diferente (proteção contra perfil errado). **Recomendado** em automação |
+
+### Azure (`--cloud azure`)
+
+| Flag | Variável de ambiente | Descrição |
+|---|---|---|
+| `--subscription-id` | `ISCRIBE_SUBSCRIPTION_ID` | Subscription a ler. No modo interativo, se omitida, a ferramenta lista as subscriptions habilitadas da identidade para escolher |
+| `--tenant-id` | `ISCRIBE_TENANT_ID` | Tenant (diretório) do login, quando a identidade tem acesso a vários |
+| `--expected-subscription-id` | `ISCRIBE_EXPECTED_SUBSCRIPTION_ID` | Aborta (código `5`) se a subscription for outra. **Recomendado** em automação |
+| `--device-code` | — | Login por device code no navegador, sem depender do `az login` (útil no container) |
+
+Sem `--device-code`, a ferramenta usa a sessão do Azure CLI (`az login`, A-30). Uma subscription por execução; as regiões vêm de `GET /subscriptions/{id}/locations` (só as físicas). Resource groups e recursos sem região (DNS, Front Door, alertas) vão para o contexto `global`.
+
+```bash
+az login --tenant <tenant-id>
+iscribe discover --cloud azure --non-interactive \
+  --subscription-id <subscription-id> --expected-subscription-id <subscription-id> \
+  --regions brazilsouth,eastus2 --client-name "Empresa X" --operator-name "Fulano" --output-dir ./output
+```
 | `--include-services` / `--exclude-services` | todos | Filtra serviços (ex.: `ec2,s3`) |
 | `--include-tags` | — | Filtra por tag (`Env=prod`) |
 | `--max-workers` | `8` | Paralelismo de chamadas dentro de uma região |
