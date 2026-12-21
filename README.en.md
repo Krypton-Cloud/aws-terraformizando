@@ -7,11 +7,22 @@
 
 An interactive CLI (with a non-interactive mode driven by flags) that **reads** an existing AWS account and generates reliable, manageable **Terraform** code from the real environment, with documentation and infrastructure diagrams.
 
-> **Status:** Phase 1 (discovery and coverage report) is done. Phase 2 is in progress: **Tier 1 (networking)** already
-> generates Terraform with `tfz generate` (imports, post-processing, per-region variables, validation and a README with a diagram).
+> **Status:** Phases 1 and 2 are done: **Tier 1 (networking)** generates Terraform that validates with a no-changes plan
+> (imports, post-processing, per-region variables, README and PNG/SVG diagrams).
 > The docs in `docs/` (in Portuguese) are the project's source of truth.
 
 ## Quick start
+
+With the **official image** (recommended) you only need Docker and your `~/.aws`. Terraform, the provider, tflint, Graphviz
+and the AWS CLI ship in the image at pinned versions ([09 - Official image](docs/09-container.md), in Portuguese).
+
+```bash
+export TFZ_IMAGE=ghcr.io/krypton-cloud/aws-terraformizando:0.2.0
+scripts/tfz-docker aws sso login --profile customer --use-device-code   # or aws sso login on the host
+scripts/tfz-docker run                                                 # discovery + generation + validation
+```
+
+Without a container, using `uv` (results depend on the installed versions; `tfz doctor` warns about it):
 
 ```bash
 uv sync

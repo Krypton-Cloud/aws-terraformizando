@@ -2,6 +2,10 @@
 
 ## Ambiente
 
+O ambiente recomendado é o **devcontainer** (VS Code / Codespaces), que usa a imagem oficial com as mesmas versões de Terraform, tflint, Graphviz e AWS CLI da execução real. Ver [09 - Imagem oficial](09-container.md#desenvolvimento).
+
+Sem container, com o `uv` local:
+
 ```bash
 uv sync                 # cria .venv e instala dependências (inclui pytest e ruff)
 uv run tfz --help
@@ -63,6 +67,8 @@ Quando os conversores de um tier existirem (Fase 2+), inclua o número em `IMPLE
 ## Problemas conhecidos do ambiente
 
 ### `ModuleNotFoundError: No module named 'terraformizando'` no macOS
+
+No devcontainer isso não acontece: o venv fica fora do repositório.
 
 O Python 3.12+ ignora arquivos `.pth` marcados como ocultos, e pastas sincronizadas pelo iCloud (como `Documentos`) podem marcar os arquivos do `.venv` assim. O `pytest` continua passando (usa `pythonpath`), mas o comando `tfz` falha. Correção:
 

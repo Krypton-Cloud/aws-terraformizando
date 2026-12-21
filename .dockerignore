@@ -1,0 +1,13 @@
+# Só o necessário para a imagem: código, lock e arquivos de apoio.
+*
+!Dockerfile
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!NOTICE
+!src/
+!tests/
+!docker/
+**/__pycache__
+**/*.pyc

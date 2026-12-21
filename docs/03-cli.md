@@ -17,7 +17,7 @@ A ferramenta funciona em dois modos:
 | `tfz generate` | Seleção, confirmação, geração e validação do código a partir de um `discovery.json` | Leitura* | ✅ Fase 2 (Tier 1) |
 | `tfz validate` | Reexecuta só a validação (fmt, validate, tflint, plan) num diretório de saída existente | Leitura* | ✅ Fase 2 |
 | `tfz report` | Reexibe o relatório de cobertura de uma execução anterior | Não | ✅ Fase 1 |
-| `tfz doctor` | Verifica pré-requisitos locais (Python, Terraform, tflint, Graphviz, AWS CLI, versões) | Não | ✅ Fase 1 |
+| `tfz doctor` | Verifica pré-requisitos (Python, Terraform, tflint, Graphviz, AWS CLI, lock do provider) contra as versões de referência e diz se roda na imagem oficial | Não | ✅ Fase 1 |
 
 \* Lê a AWS por meio do `terraform plan` (A-13/A-14), usando o mesmo perfil. Nunca `apply`.
 

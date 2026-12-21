@@ -26,7 +26,8 @@ src/terraformizando/
 │   ├── models.py       # InventoryItem, CallRecord, DiscoveryResult (pydantic)
 │   ├── coverage.py     # status de cobertura e agregações; IMPLEMENTED_TIERS
 │   └── store.py        # diretório de saída, discovery.json, coverage-report.md
-└── doctor.py           # pré-requisitos locais
+├── versions.toml       # fonte única de versões (Terraform, provider, tflint, imagem), A-27
+└── doctor.py           # pré-requisitos e versões de referência
 ```
 
 Fase 2, em `generate/`:
@@ -35,7 +36,8 @@ Fase 2, em `generate/`:
 generate/
 ├── selection.py    # seleção, dependências automáticas (D-05), associações derivadas, selection.json
 ├── naming.py       # nomes Terraform (D-03)
-├── scaffold.py     # versions.tf, providers.tf, backend.tf (D-06), imports.tf
+├── versions.py     # lê versions.toml; checagem de versão do Terraform e ambiente (imagem/local)
+├── scaffold.py     # versions.tf, providers.tf, backend.tf (D-06), imports.tf, .tflint.hcl, lock de referência
 ├── terraform.py    # execução do Terraform com trava de somente leitura
 ├── hcl.py          # leitura e edição do HCL gerado (strings, interpolações, heredocs)
 ├── postprocess.py  # limpeza, referências, variáveis, sensíveis (D-12), um arquivo por serviço

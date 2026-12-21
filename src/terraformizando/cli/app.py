@@ -30,7 +30,7 @@ from terraformizando.aws.guard import ReadOnlyViolation
 from terraformizando.cli.params import ExitCode, fail, parse_csv, require_non_interactive, resolve_regions
 from terraformizando.discovery.runner import run_discovery
 from terraformizando.doctor import CheckStatus, run_checks
-from terraformizando.generate.pipeline import revalidate, run_generation
+from terraformizando.generate.pipeline import TerraformVersionMismatch, revalidate, run_generation
 from terraformizando.generate.selection import (
     Origin,
     build_selection,
@@ -534,8 +534,10 @@ def _run_generate(
                 git_init=git_init,
                 progress=lambda ctx, step: status.update(f"[bold]{ctx}[/]: {step}..."),
             )
-    except (TerraformNotFound, TerraformNotAllowed) as exc:
+    except (TerraformNotFound, TerraformNotAllowed, TerraformVersionMismatch) as exc:
         fail(str(exc), ExitCode.UNEXPECTED)
+    for warning in report.warnings:
+        console.print(f"[yellow]Aviso:[/] {escape(warning)}")
 
     # 12. Resumo
     summary = Table(title="Geração")

@@ -22,3 +22,53 @@ jobs:
       - run: uv run ruff check src tests
       - run: uv run ruff format --check src tests
       - run: uv run pytest
+
+  # A imagem oficial é o ambiente de referência (docs/09-container.md): a suíte roda dentro dela,
+  # com Terraform, tflint e Graphviz reais (os testes de diagrama não são pulados), nas duas
+  # arquiteturas publicadas.
+  image:
+    name: imagem (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4.4.1
+
+      - name: Build (dev)
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          target: dev
+          load: true
+          tags: tfz:dev
+          cache-from: type=gha,scope=${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
+
+      - name: Lint e testes dentro da imagem
+        run: |
+          docker run --rm tfz:dev sh -c '
+            ruff check src tests &&
+            ruff format --check src tests &&
+            pytest -q -rs'
+
+      - name: Build (runtime)
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          target: runtime
+          load: true
+          tags: tfz:runtime
+          build-args: |
+            TFZ_IMAGE_VERSION=ci
+            TFZ_IMAGE_REVISION=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.arch }}
+
+      - name: Smoke test (sem rede)
+        run: scripts/smoke-test-image tfz:runtime

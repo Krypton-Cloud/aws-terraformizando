@@ -13,8 +13,9 @@ from pathlib import Path
 
 import boto3
 
+from terraformizando.generate import versions
+
 MIN_PYTHON = (3, 12)
-MIN_TERRAFORM = (1, 17, 1)
 
 
 class CheckStatus(StrEnum):
@@ -56,6 +57,19 @@ def ignored_config_sections(config: Path) -> list[str]:
     return [f"[{s.strip()}]" for s in sections if not _VALID_SECTION.match(s.strip())]
 
 
+def _versioned(name: str, output: str | None, expected: str, required: bool) -> Check:
+    """OK na versão de referência; aviso em outra versão ou ausente (falha se ``required`` e abaixo do mínimo)."""
+    if output is None:
+        return Check(name, CheckStatus.WARN, f"não encontrado (referência {expected})")
+    found = _version_tuple(output)
+    shown = ".".join(map(str, found or ())) or output.splitlines()[0]
+    if found == versions.as_tuple(expected):
+        return Check(name, CheckStatus.OK, shown)
+    if required and found is not None and found < (versions.as_tuple(versions.TERRAFORM_MIN_VERSION) or ()):
+        return Check(name, CheckStatus.FAIL, f"{shown} (mínimo {versions.TERRAFORM_MIN_VERSION})")
+    return Check(name, CheckStatus.WARN, f"{shown} (referência {expected}: o resultado pode variar)")
+
+
 def run_checks() -> list[Check]:
     checks: list[Check] = []
 
@@ -82,7 +96,10 @@ def run_checks() -> list[Check]:
         Check(
             "~/.aws/config",
             CheckStatus.OK if config.exists() else CheckStatus.FAIL,
-            str(config) if config.exists() else f"{config} não existe",
+            str(config)
+            if config.exists()
+            else f"{config} não existe"
+            + (" (monte o ~/.aws do host: -v ~/.aws:/home/tfz/.aws)" if versions.runtime().in_image else ""),
         )
     )
     ignored = ignored_config_sections(config)
@@ -96,35 +113,28 @@ def run_checks() -> list[Check]:
             )
         )
 
-    out = _run(["terraform", "version"])
-    if out is None:
-        checks.append(Check("Terraform", CheckStatus.WARN, "não encontrado (necessário a partir da Fase 2)"))
-    else:
-        version = _version_tuple(out)
-        ok = version is not None and version >= MIN_TERRAFORM
-        checks.append(
-            Check(
-                "Terraform",
-                CheckStatus.OK if ok else CheckStatus.WARN,
-                f"{'.'.join(map(str, version or ()))} (mínimo {'.'.join(map(str, MIN_TERRAFORM))})",
-            )
-        )
-
-    out = _run(["tflint", "--version"])
-    checks.append(
-        Check(
-            "tflint",
-            CheckStatus.OK if out else CheckStatus.WARN,
-            (out or "").splitlines()[0] if out else "não encontrado (necessário a partir da Fase 2)",
-        )
-    )
+    checks.append(_versioned("Terraform", _run(["terraform", "version"]), versions.TERRAFORM_VERSION, True))
+    checks.append(_versioned("tflint", _run(["tflint", "--version"]), versions.TFLINT_VERSION, False))
 
     out = _run(["dot", "-V"])
     checks.append(
         Check(
             "Graphviz (dot)",
             CheckStatus.OK if out else CheckStatus.WARN,
-            out.strip().splitlines()[0] if out else "não encontrado (necessário para os diagramas, Fase 2)",
+            out.strip().splitlines()[0] if out else "não encontrado (diagramas PNG/SVG pulados)",
         )
     )
+
+    lock = os.environ.get(versions.ENV_LOCK_FILE)
+    checks.append(
+        Check(
+            "Lock do provider",
+            CheckStatus.OK if lock and Path(lock).is_file() else CheckStatus.WARN,
+            f"{versions.AWS_PROVIDER_SOURCE} {versions.AWS_PROVIDER_VERSION} ({lock})"
+            if lock and Path(lock).is_file()
+            else f"sem lock de referência: o init baixa {versions.AWS_PROVIDER_SOURCE} {versions.AWS_PROVIDER_VERSION}",
+        )
+    )
+    rt = versions.runtime()
+    checks.append(Check("Ambiente", CheckStatus.OK if rt.in_image else CheckStatus.WARN, rt.describe()))
     return checks

@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
-from terraformizando.generate import postprocess, scaffold
+from terraformizando.generate import postprocess, scaffold, versions
 from terraformizando.generate.diagram import render_diagrams
 from terraformizando.generate.readme import render_readme
 from terraformizando.generate.selection import Selection, SelectionEntry
@@ -46,6 +46,7 @@ class GenerationReport:
     validations: list[ContextValidation] = field(default_factory=list)
     terraform_version: str | None = None
     diagrams: dict[str, list[Path]] = field(default_factory=dict)
+    warnings: list[str] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -65,7 +66,7 @@ def _first_error(text: str) -> str:
 def _clean_dir(directory: Path) -> None:
     if not directory.exists():
         return
-    for pattern in ("*.tf", "*.tfvars", "tfplan"):
+    for pattern in ("*.tf", "*.tfvars", "tfplan", ".terraform.lock.hcl", ".tflint.hcl"):
         for path in directory.glob(pattern):
             path.unlink()
 
@@ -127,6 +128,10 @@ def generate_context(
     return outcome
 
 
+class TerraformVersionMismatch(RuntimeError):
+    """Terraform diferente do de referência com ``TFZ_STRICT_VERSIONS`` ligado (imagem oficial)."""
+
+
 def run_generation(
     run_dir: Path,
     selection: Selection,
@@ -139,6 +144,12 @@ def run_generation(
     report = GenerationReport(run_dir=run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
     report.terraform_version = Terraform(run_dir, profile).version()
+    mismatch = versions.terraform_mismatch(report.terraform_version)
+    if mismatch:
+        if versions.strict_versions():
+            raise TerraformVersionMismatch(mismatch)
+        log.warning(mismatch)
+        report.warnings.append(mismatch)
     notify = progress or (lambda _ctx, _step: None)
 
     for context in selection.contexts():

@@ -7,10 +7,16 @@ from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 
+from terraformizando import __version__
 from terraformizando.generate.scaffold import tfvars_name
 from terraformizando.generate.selection import Origin, Selection, SelectionEntry
 from terraformizando.generate.validate import ContextValidation
-from terraformizando.generate.versions import AWS_PROVIDER_CONSTRAINT, TERRAFORM_MIN_VERSION
+from terraformizando.generate.versions import (
+    AWS_PROVIDER_CONSTRAINT,
+    AWS_PROVIDER_SOURCE,
+    TERRAFORM_MIN_VERSION,
+    runtime,
+)
 from terraformizando.inventory.models import DiscoveryResult
 
 _VPC_TYPES = ("aws_vpc", "aws_default_vpc")
@@ -93,7 +99,8 @@ def render_readme(
         f"| Conta | {account} |",
         f"| Gerado em | {generated_at.strftime('%Y-%m-%d %H:%M UTC')} |",
         f"| Terraform | {terraform_version or '-'} (mínimo `>= {TERRAFORM_MIN_VERSION}`) |",
-        f"| Provider AWS | `{AWS_PROVIDER_CONSTRAINT}` |",
+        f"| Provider AWS | `{AWS_PROVIDER_SOURCE}` `{AWS_PROVIDER_CONSTRAINT}` (travado em `.terraform.lock.hcl`) |",
+        f"| Gerado com | aws-terraformizando {__version__}, {runtime().describe()} |",
         f"| Recursos | {len(selection.entries)} |",
         "",
         "## Como usar",
@@ -150,6 +157,8 @@ def render_readme(
         "| Arquivo | Conteúdo |",
         "|---|---|",
         "| `versions.tf` / `providers.tf` | Versões e provider (região por variável) |",
+        "| `.terraform.lock.hcl` | Provider travado na versão validada, hashes por plataforma (versione) |",
+        "| `.tflint.hcl` | Regras do tflint (plugin AWS) usadas na validação |",
         "| `variables.tf` / `<contexto>.tfvars` | Variáveis e valores do ambiente de origem |",
         "| `imports.tf` | Blocos `import {}` do ambiente de origem |",
         "| `vpc.tf`, ... | Recursos, um arquivo por serviço |",

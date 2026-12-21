@@ -25,6 +25,7 @@ A **descoberta** cobre tudo que for listável desde a Fase 1. Os **tiers** defin
 | Plan sem alterações numa conta real | ✅ 2026-12-21, conta real de teste (us-east-1): 39 recursos de rede, `39 to import, 0 to add, 0 to change, 0 to destroy` |
 | Diagramas PNG/SVG (biblioteca `diagrams`) | ✅ visão geral por região + uma por VPC, SVG portátil |
 | `tfz run` (pipeline completo num comando) | ✅ |
+| Imagem oficial: ambiente reproduzível, provider travado, tflint e Graphviz sempre presentes (A-26, A-27, [09](09-container.md)) | ✅ 2026-12-21; plan sem alterações na conta real dentro da imagem |
 
 ## Tiers de conversores
 

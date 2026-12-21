@@ -1,0 +1,31 @@
+#!/bin/sh
+# Teste rápido da imagem oficial, sem rede e sem AWS (CI e release; docs/09-container.md):
+#   - ferramentas nas versões de referência;
+#   - código gerado pelo scaffold passa por `terraform init` usando só o espelho e o lock da imagem;
+#   - tflint com o plugin AWS roda offline.
+#
+#   scripts/smoke-test-image ghcr.io/krypton-cloud/aws-terraformizando:0.3.0
+set -eu
+
+IMAGE="${1:?uso: $0 <imagem>}"
+
+echo "== versões"
+docker run --rm --network none "$IMAGE" sh -c '
+  tfz --version && terraform version && tflint --version && aws --version && dot -V'
+
+echo "== init e tflint offline"
+docker run --rm --network none --entrypoint sh "$IMAGE" -c '
+  set -e
+  cd "$(mktemp -d)"
+  python -c "
+from pathlib import Path
+from terraformizando.generate import scaffold, versions
+scaffold.write_scaffold(Path(\"ctx\"), \"us-east-1\", [], \"smoke\")
+assert (Path(\"ctx\") / scaffold.LOCK_FILE).is_file(), \"lock de referência não copiado\"
+print(\"provider\", versions.AWS_PROVIDER_VERSION)
+"
+  cd ctx
+  terraform init -input=false -no-color | grep -E "Installed hashicorp/aws v[0-9.]+"
+  terraform validate -no-color
+  tflint --no-color --var-file=us-east-1.tfvars
+  echo "init e tflint offline: ok"'
