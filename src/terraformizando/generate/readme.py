@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 from datetime import datetime
+from pathlib import Path
 
 from terraformizando.generate.scaffold import tfvars_name
 from terraformizando.generate.selection import Origin, Selection, SelectionEntry
@@ -74,6 +75,7 @@ def render_readme(
     validations: list[ContextValidation],
     terraform_version: str | None,
     generated_at: datetime,
+    diagrams: dict[str, list[Path]] | None = None,
 ) -> str:
     raw_by_key = {i.key: i.raw for i in result.items if isinstance(i.raw, dict)}
     account = selection.account_id + (f" ({selection.account_alias})" if selection.account_alias else "")
@@ -134,6 +136,9 @@ def render_readme(
         diagram = mermaid_for_context(entries, raw_by_key)
         if diagram:
             lines += [diagram, ""]
+        for png in (diagrams or {}).get(ctx, []):
+            svg = png.with_suffix(".svg")
+            lines += [f"![{png.stem}]({png.as_posix()})", "", f"[Versão SVG]({svg.as_posix()})", ""]
         lines += ["| Recurso Terraform | ID na AWS | Origem |", "|---|---|---|"]
         labels = {Origin.SELECTED: "selecionado", Origin.DEPENDENCY: "dependência", Origin.DERIVED: "associação"}
         for e in entries:
@@ -148,6 +153,7 @@ def render_readme(
         "| `variables.tf` / `<contexto>.tfvars` | Variáveis e valores do ambiente de origem |",
         "| `imports.tf` | Blocos `import {}` do ambiente de origem |",
         "| `vpc.tf`, ... | Recursos, um arquivo por serviço |",
+        "| `diagrams/` | Diagramas PNG/SVG por região e por VPC (ícones AWS) |",
         "| `inventory/` | Descoberta, cobertura, seleção e relatório de validação |",
         "",
     ]

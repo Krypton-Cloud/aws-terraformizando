@@ -265,16 +265,46 @@ def discover(
     _setup_logging(log_level)
     interactive = not non_interactive
     if not interactive:
-        require_non_interactive(
-            {
-                "--profile": (profile, "TFZ_PROFILE"),
-                "--regions": (regions, "TFZ_REGIONS"),
-                "--client-name": (client_name, "TFZ_CLIENT_NAME"),
-                "--operator-name": (operator_name, "TFZ_OPERATOR_NAME"),
-                "--output-dir": (output_dir, "TFZ_OUTPUT_DIR"),
-            }
-        )
+        require_non_interactive(_discover_required(profile, regions, client_name, operator_name, output_dir))
+    _run_discover(
+        profile,
+        regions,
+        client_name,
+        operator_name,
+        output_dir,
+        expected_account_id,
+        include_services,
+        exclude_services,
+        max_workers,
+        interactive,
+        log_level,
+    )
 
+
+def _discover_required(profile, regions, client_name, operator_name, output_dir) -> dict:
+    return {
+        "--profile": (profile, "TFZ_PROFILE"),
+        "--regions": (regions, "TFZ_REGIONS"),
+        "--client-name": (client_name, "TFZ_CLIENT_NAME"),
+        "--operator-name": (operator_name, "TFZ_OPERATOR_NAME"),
+        "--output-dir": (output_dir, "TFZ_OUTPUT_DIR"),
+    }
+
+
+def _run_discover(
+    profile: str | None,
+    regions: str | None,
+    client_name: str | None,
+    operator_name: str | None,
+    output_dir: Path | None,
+    expected_account_id: str | None,
+    include_services: str | None,
+    exclude_services: str | None,
+    max_workers: int,
+    interactive: bool,
+    log_level: str,
+):
+    """Passos 1 a 6 (conexão, escopo, descoberta, relatório). Devolve ``(resultado, diretório da execução)``."""
     # 1-2. Perfil e identidade
     profile = profile or _choose_profile()
     conn = _connect(profile, expected_account_id, interactive)
@@ -340,6 +370,7 @@ def discover(
     files.append(store.inventory_dir(run_dir) / store.LOG_FILE)
     log.info("Descoberta concluída: %d recursos", len(result.items))
     render_coverage(console, result, files)
+    return result, run_dir
 
 
 @app.command()
@@ -410,9 +441,29 @@ def generate(
     """Seleciona recursos convertíveis e gera o código Terraform validado (imports + plan, nunca apply)."""
     interactive = not non_interactive
     if not interactive:
-        require_non_interactive({"--selection": (selection_opt, "TFZ_SELECTION"), "--yes": (yes, None)})
+        require_non_interactive(_generate_required(selection_opt, yes))
     result, run_dir = _load_run(path)
     _setup_logging(log_level, store.inventory_dir(run_dir) / store.LOG_FILE)
+    _run_generate(result, run_dir, profile, selection_opt, yes, contexts, vpcs, skip_validation, git_init, interactive)
+
+
+def _generate_required(selection_opt, yes) -> dict:
+    return {"--selection": (selection_opt, "TFZ_SELECTION"), "--yes": (yes, None)}
+
+
+def _run_generate(
+    result,
+    run_dir: Path,
+    profile: str | None,
+    selection_opt: str | None,
+    yes: bool,
+    contexts: str | None,
+    vpcs: str | None,
+    skip_validation: bool,
+    git_init: bool,
+    interactive: bool,
+) -> None:
+    """Passos 7 a 12 (seleção, confirmação, geração, validação, documentação)."""
     classify_all(result, IMPLEMENTED_TIERS)
     pool = convertible(result)
     if not pool:
@@ -517,6 +568,83 @@ def generate(
     if report.validations and not report.ok:
         console.print("[red]A validação encontrou divergências: veja inventory/validation-report.md[/]")
         raise typer.Exit(ExitCode.VALIDATION_FAILED)
+
+
+@app.command()
+def run(
+    profile: ProfileOpt = None,
+    regions: Annotated[
+        str | None, typer.Option("--regions", envvar="TFZ_REGIONS", help="Regiões separadas por vírgula ou 'all'.")
+    ] = None,
+    client_name: Annotated[
+        str | None, typer.Option("--client-name", envvar="TFZ_CLIENT_NAME", help="Nome do cliente (dono da conta).")
+    ] = None,
+    operator_name: Annotated[
+        str | None, typer.Option("--operator-name", envvar="TFZ_OPERATOR_NAME", help="Nome do operador.")
+    ] = None,
+    output_dir: Annotated[
+        Path | None, typer.Option("--output-dir", envvar="TFZ_OUTPUT_DIR", help="Diretório de saída.")
+    ] = None,
+    expected_account_id: ExpectedAccountOpt = None,
+    include_services: Annotated[
+        str | None, typer.Option("--include-services", help="Só estes serviços (ex.: ec2,s3).")
+    ] = None,
+    exclude_services: Annotated[str | None, typer.Option("--exclude-services", help="Ignora estes serviços.")] = None,
+    max_workers: Annotated[int, typer.Option("--max-workers", min=1, max=32, help="Paralelismo por região.")] = 8,
+    selection_opt: Annotated[
+        str | None,
+        typer.Option(
+            "--selection",
+            envvar="TFZ_SELECTION",
+            help="'all', tipos Terraform separados por vírgula ou caminho de um selection.json.",
+        ),
+    ] = None,
+    yes: Annotated[bool, typer.Option("--yes", help="Confirma a lista final sem perguntar.")] = False,
+    contexts: Annotated[
+        str | None, typer.Option("--contexts", help="Só estes contextos (ex.: us-east-1,global).")
+    ] = None,
+    vpcs: Annotated[str | None, typer.Option("--vpc", help="Só recursos destas VPCs (IDs).")] = None,
+    skip_validation: Annotated[
+        bool, typer.Option("--skip-validation", help="Não roda fmt/validate/tflint/plan no fim.")
+    ] = False,
+    git_init: Annotated[bool, typer.Option("--git-init", help="git init + commit inicial na saída (D-11).")] = False,
+    non_interactive: NonInteractiveOpt = False,
+    log_level: LogLevelOpt = "info",
+) -> None:
+    """Pipeline completo num comando: discover + generate + validate (nunca apply)."""
+    _setup_logging(log_level)
+    interactive = not non_interactive
+    if not interactive:
+        # Tudo validado antes da primeira chamada à AWS.
+        require_non_interactive(
+            _discover_required(profile, regions, client_name, operator_name, output_dir)
+            | _generate_required(selection_opt, yes)
+        )
+    result, run_dir = _run_discover(
+        profile,
+        regions,
+        client_name,
+        operator_name,
+        output_dir,
+        expected_account_id,
+        include_services,
+        exclude_services,
+        max_workers,
+        interactive,
+        log_level,
+    )
+    _run_generate(
+        result,
+        run_dir,
+        profile or result.meta.profile,
+        selection_opt,
+        yes,
+        contexts,
+        vpcs,
+        skip_validation,
+        git_init,
+        interactive,
+    )
 
 
 @app.command()

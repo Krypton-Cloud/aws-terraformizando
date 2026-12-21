@@ -59,3 +59,15 @@ Em listagens dependentes, o item tem a chave `_parent` com o item pai. Itens que
 ## Marcar um tier como implementado
 
 Quando os conversores de um tier existirem (Fase 2+), inclua o número em `IMPLEMENTED_TIERS` em `src/terraformizando/inventory/coverage.py`. Os recursos desse tier passam de ❌ para ✅ no relatório.
+
+## Problemas conhecidos do ambiente
+
+### `ModuleNotFoundError: No module named 'terraformizando'` no macOS
+
+O Python 3.12+ ignora arquivos `.pth` marcados como ocultos, e pastas sincronizadas pelo iCloud (como `Documentos`) podem marcar os arquivos do `.venv` assim. O `pytest` continua passando (usa `pythonpath`), mas o comando `tfz` falha. Correção:
+
+```bash
+chflags nohidden .venv/lib/python3.*/site-packages/*.pth
+```
+
+Se a pasta do projeto mudar de lugar, recrie o ambiente (`uv venv --clear && uv sync --all-groups`): os executáveis do `.venv` guardam o caminho antigo.

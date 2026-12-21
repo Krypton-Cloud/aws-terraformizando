@@ -41,6 +41,7 @@ generate/
 ├── postprocess.py  # limpeza, referências, variáveis, sensíveis (D-12), um arquivo por serviço
 ├── validate.py     # fmt, validate, tflint, plan + validation-report.md
 ├── readme.py       # README PT-BR com diagrama Mermaid por região
+│   ├── diagram.py      # diagramas PNG/SVG com ícones AWS (biblioteca diagrams + Graphviz)
 └── pipeline.py     # orquestra tudo por contexto
 ```
 
@@ -191,7 +192,11 @@ inventário selecionado
 
 - O HCL vem do próprio provider oficial na versão de referência, então os atributos acompanham o provider sem defasagem.
 - O pós-processamento trabalha sobre o HCL parseado (não por substituição de texto) e é coberto por testes por tipo de recurso.
-- **Autocorreção:** antes do pós-processamento, `terraform validate -json` aponta argumentos que o gerador escreveu errado. Conflitos (`availability_zone` + `availability_zone_id`) mantêm um lado: sai o valor vazio e, entre os restantes, fica o nome mais curto. "Missing required argument" só remove o atributo apontado se o valor for vazio (`ipv6_netmask_length = 0`). Até 5 rodadas.
+- **Autocorreção:** antes do pós-processamento, `terraform validate -json` aponta argumentos que o gerador escreveu errado. Conflitos (`availability_zone` + `availability_zone_id`) mantêm um lado: sai o valor vazio e, entre os restantes, fica o nome mais curto. "Missing required argument" e "Not enough list items" só removem o atributo apontado se o valor for vazio (`ipv6_netmask_length = 0`, `private_dns_specified_domains = []`). Até 5 rodadas.
+  - Atributos que não podem estar no código ("Value for unconfigurable attribute", "Invalid or unknown key", como o `id` que o provider 6.7x passou a gerar) são removidos um a um, **nunca agrupados com conflitos**: no mesmo recurso, `id` "venceria" `subnet_id` por ter o nome mais curto.
+  - Validação de formato que falha num valor vazio (`"" is not a valid CIDR block`, `... got 0`, `... got ` ) remove o atributo vazio; valores preenchidos nunca são removidos.
+  - Blocos que o gerador já escreve aninhados (`egress { ... }` em `aws_default_network_acl`) também perdem os campos vazios no pós-processamento.
+- **IDs de importação especiais:** `aws_default_route_table` é importado pelo ID da VPC (com o `rtb-...` o provider devolve "empty result" e nada é gerado). Ver `_IMPORT_ID_FIELDS` em `generate/selection.py`.
 - **Listas de objetos viram blocos:** rotas e regras de SG/NACL saem do gerador como `route = [{...}]` com todos os campos, inclusive `ipv6_cidr_block = ""`, que o provider rejeita no plan. Viram blocos `route { ... }` sem os campos vazios. `egress = []` continua como atributo (significa "sem regras").
 - **Argumento `region` por recurso** (provider 6.x): removido quando igual à região do contexto, para permitir replicar o diretório.
 - **Ciclos:** um ID só vira referência se não fechar um ciclo (SG A ↔ SG B); auto-referências ficam literais.
@@ -216,3 +221,8 @@ Decisão A-16. Gerados a partir do inventário (não do HCL), usando as relaçõ
 
 - `README.md` → bloco Mermaid por região (VPC → subnets por AZ → recursos).
 - `diagrams/<região>-overview.png|svg` e `diagrams/<região>-<vpc>.png|svg` → biblioteca `diagrams` com ícones AWS (requer Graphviz).
+  - Visão geral: VPCs da região (CIDR, total de subnets e SGs), gateways e peerings, e um grupo "Sem VPC".
+  - Por VPC: zonas com subnets (pública = tabela de rota explícita ou principal com rota para `igw-*`), tabelas de rota, NACLs, security groups, endpoints e flow logs; gateways ligados às subnets públicas, NAT à sua subnet.
+  - Associações e regras não viram nó; grupos com mais de 12 itens são resumidos ("+N").
+  - O SVG traz os ícones embutidos em base64 (o Graphviz apontaria para o `site-packages` local).
+  - Sem Graphviz, os diagramas são pulados com aviso e o README mantém o Mermaid; a geração nunca falha por causa do diagrama.

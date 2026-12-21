@@ -121,6 +121,9 @@ def _vpc_of(item: InventoryItem) -> str | None:
     attachments = raw.get("Attachments") or []
     if attachments and isinstance(attachments[0], dict):
         return attachments[0].get("VpcId")
+    resource = str(raw.get("ResourceId") or "")  # flow log de VPC
+    if resource.startswith("vpc-"):
+        return resource
     return None
 
 
@@ -172,7 +175,7 @@ def build_selection(result: DiscoveryResult, accept: ItemFilter | None = None) -
                 service=item.service,
                 terraform_type=item.terraform_type,
                 name=named[item.key],
-                import_id=item.id,
+                import_id=import_id_for(item),
                 resource_type=item.resource_type,
                 tier=item.tier,
                 source_id=item.id,
@@ -214,6 +217,18 @@ _ORDER = [
     "aws_network_acl",
     "aws_default_network_acl",
 ]
+
+
+#: Tipos cujo ID de importação não é o ID do próprio recurso (documentação do provider AWS).
+#: ``aws_default_route_table`` é importado pelo ID da VPC; com o ``rtb-...`` o provider devolve
+#: "empty result" e o ``generate-config-out`` não gera nada (conta real, 2026-12-21).
+_IMPORT_ID_FIELDS = {"aws_default_route_table": "VpcId"}
+
+
+def import_id_for(item: InventoryItem) -> str:
+    field_name = _IMPORT_ID_FIELDS.get(item.terraform_type or "")
+    raw = item.raw if isinstance(item.raw, dict) else {}
+    return str(raw.get(field_name) or item.id) if field_name else str(item.id)
 
 
 def _order(item: InventoryItem) -> tuple:

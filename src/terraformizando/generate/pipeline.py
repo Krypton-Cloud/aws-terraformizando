@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from terraformizando.generate import postprocess, scaffold
+from terraformizando.generate.diagram import render_diagrams
 from terraformizando.generate.readme import render_readme
 from terraformizando.generate.selection import Selection, SelectionEntry
 from terraformizando.generate.terraform import Terraform
@@ -44,6 +45,7 @@ class GenerationReport:
     contexts: list[ContextOutcome] = field(default_factory=list)
     validations: list[ContextValidation] = field(default_factory=list)
     terraform_version: str | None = None
+    diagrams: dict[str, list[Path]] = field(default_factory=dict)
 
     @property
     def ok(self) -> bool:
@@ -156,8 +158,18 @@ def run_generation(
     if report.validations:
         (inventory / VALIDATION_FILE).write_text(render_report(report.validations), encoding="utf-8")
     (run_dir / ".gitignore").write_text(scaffold.GITIGNORE, encoding="utf-8")
+    notify("diagramas", "desenhando")
+    raw_by_key = {i.key: i.raw for i in result.items if isinstance(i.raw, dict)}
+    report.diagrams = render_diagrams(run_dir, selection, raw_by_key)
     (run_dir / "README.md").write_text(
-        render_readme(selection, result, report.validations, report.terraform_version, datetime.now(UTC)),
+        render_readme(
+            selection,
+            result,
+            report.validations,
+            report.terraform_version,
+            datetime.now(UTC),
+            diagrams={ctx: [f.relative_to(run_dir) for f in files] for ctx, files in report.diagrams.items()},
+        ),
         encoding="utf-8",
     )
     if git_init:

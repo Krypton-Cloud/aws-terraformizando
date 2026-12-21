@@ -15,6 +15,7 @@ classifiers = [
 
 dependencies = [
     "boto3>=1.40",
+    "diagrams>=0.24",
     "jmespath>=1.0",
     "pydantic>=2.11",
     "pyyaml>=6.0",

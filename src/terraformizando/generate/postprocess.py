@@ -22,15 +22,37 @@ COMPUTED_ATTRIBUTES = {"tags_all"}
 
 #: Diagnósticos do ``terraform validate`` que o pós-processamento corrige sozinho, removendo o
 #: atributo apontado (o gerador do Terraform às vezes escreve dois argumentos mutuamente exclusivos).
-SELF_HEALING_SUMMARIES = {
+#: Conflitos apontam os dois lados e são resolvidos em grupo (fica um).
+CONFLICT_SUMMARIES = {
     "Conflicting configuration arguments",
     "Invalid combination of arguments",
-    "Value for unconfigurable attribute",
 }
+#: Atributos que simplesmente não podem estar no código: removidos um a um, nunca agrupados com
+#: conflitos (senão ``id`` "venceria" ``subnet_id`` por ter o nome mais curto).
+REMOVE_SUMMARIES = {
+    "Value for unconfigurable attribute",
+    # Provider 6.7x: o gerador escreve ``id = "..."``, que o schema rejeita como argumento.
+    "Invalid or unknown key",
+}
+SELF_HEALING_SUMMARIES = CONFLICT_SUMMARIES | REMOVE_SUMMARIES
 #: Diagnósticos corrigidos só quando o atributo apontado tem valor "vazio": o gerador escreve
 #: ``ipv6_netmask_length = 0`` e o provider passa a exigir o argumento par (``ipv6_ipam_pool_id``).
-ZERO_VALUE_SUMMARIES = {"Missing required argument"}
+ZERO_VALUE_SUMMARIES = {
+    "Missing required argument",
+    # ``private_dns_specified_domains = []`` em endpoints (conta real, 2026-12-21): mínimo de 1 item.
+    "Not enough list items",
+}
 _ZERO_VALUES = {"0", "false", '""', "[]", "{}"}
+
+
+_GOT_EMPTY = re.compile(r"\bgot\s*(0|false)?\s*$")
+
+
+def _is_empty_value_error(summary: str) -> bool:
+    """Validação de formato que falhou num valor vazio (``"" is not a valid CIDR block``,
+    ``expected ... to be one of [...], got``): o gerador escreveu ``""`` onde a AWS não tem valor."""
+    return summary.startswith('""') or bool(_GOT_EMPTY.search(summary))
+
 
 #: Arquivo de destino por (serviço, tier). Padrão: ``<serviço>.tf``.
 SERVICE_FILES = {("ec2", 1): "vpc.tf"}
@@ -79,8 +101,11 @@ def apply_diagnostic_fixes(text: str, diagnostics: list[dict], filename: str = "
     targets: set[int] = set()
     conflicts: dict[int, list[tuple[int, str, str]]] = {}  # início do bloco -> [(linha, chave, valor)]
     for diag in diagnostics:
-        summary = diag.get("summary")
-        if diag.get("severity") != "error" or summary not in SELF_HEALING_SUMMARIES | ZERO_VALUE_SUMMARIES:
+        summary = diag.get("summary") or ""
+        empty_value_error = _is_empty_value_error(summary)
+        if diag.get("severity") != "error" or (
+            summary not in SELF_HEALING_SUMMARIES | ZERO_VALUE_SUMMARIES and not empty_value_error
+        ):
             continue
         rng = diag.get("range") or {}
         if rng.get("filename", "").rsplit("/", 1)[-1] != filename:
@@ -93,6 +118,13 @@ def apply_diagnostic_fixes(text: str, diagnostics: list[dict], filename: str = "
         if not match or hcl._scan_depth(lines[idx], 0) != (0, None):
             continue
         value = match.group("value").strip()
+        if empty_value_error and summary not in SELF_HEALING_SUMMARIES:
+            if value in _ZERO_VALUES:
+                targets.add(idx)
+            continue
+        if summary in REMOVE_SUMMARIES:
+            targets.add(idx)
+            continue
         if summary in ZERO_VALUE_SUMMARIES:
             if value in _ZERO_VALUES:
                 targets.add(idx)
@@ -146,9 +178,24 @@ def _attributes_to_blocks(res: hcl.Resource) -> None:
         return
     body: list[hcl.Statement] = []
     for st in res.body:
-        converted = _objects_to_blocks(st) if st.key in keys and not st.is_block else None
+        if st.key in keys and st.is_block:
+            body.append(_drop_empty_fields(st))
+            continue
+        converted = _objects_to_blocks(st) if st.key in keys else None
         body.extend(converted or [st])
     res.body = body
+
+
+def _drop_empty_fields(st: hcl.Statement) -> hcl.Statement:
+    """Bloco já aninhado (``egress { ... }``, como o gerador escreve em ``aws_default_network_acl``):
+    remove os campos vazios, que o provider rejeita (``ipv6_cidr_block = ""``)."""
+    inner = [st.lines[0]]
+    for field_st in hcl._split_statements(st.lines[1:-1]):
+        if len(field_st.lines) == 1 and field_st.value in _EMPTY_FIELD_VALUES:
+            continue
+        inner.extend(field_st.lines)
+    inner.append(st.lines[-1])
+    return hcl.Statement(key=st.key, lines=inner, is_block=True)
 
 
 def _would_cycle(edges: dict[str, set[str]], src: str, dst: str) -> bool:

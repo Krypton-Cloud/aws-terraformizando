@@ -97,3 +97,41 @@ def test_cli_generate_requires_select_in_non_interactive(tmp_path):
     res = CliRunner().invoke(cli.app, ["generate", str(tmp_path), "--non-interactive"])
     assert res.exit_code == 2
     assert "--selection" in res.output and "--yes" in res.output
+
+
+def test_cli_run_chains_discover_and_generate(tmp_path, fake_terraform, monkeypatch):
+    run_dir = tmp_path / "run"
+    (run_dir / "inventory").mkdir(parents=True)
+    calls = []
+
+    def fake_discover(*args):
+        calls.append(("discover", args[0], args[1]))
+        result = discovery()
+        store.save_discovery(result, run_dir)
+        return result, run_dir
+
+    monkeypatch.setattr(cli, "_run_discover", fake_discover)
+    monkeypatch.setattr(
+        cli,
+        "connect",
+        lambda profile, expected: SimpleNamespace(
+            account_label="123456789012",
+            caller_arn="arn:aws:iam::123456789012:user/teste",
+            profile=SimpleNamespace(name=profile, kind_label="SSO"),
+        ),
+    )
+    args = ["run", "--non-interactive", "--profile", "exemplo", "--regions", "us-east-1"]
+    args += ["--client-name", "C", "--operator-name", "O", "--output-dir", str(tmp_path)]
+    args += ["--selection", "all", "--yes"]
+    res = CliRunner().invoke(cli.app, args)
+    assert res.exit_code == 0, res.output
+    assert calls == [("discover", "exemplo", "us-east-1")]
+    assert (run_dir / "README.md").exists()
+    assert (run_dir / "regions" / "us-east-1" / "imports.tf").exists()
+
+
+def test_cli_run_validates_all_params_before_aws(tmp_path, monkeypatch):
+    monkeypatch.setattr(cli, "_run_discover", lambda *a: pytest.fail("não devia chamar a AWS"))
+    res = CliRunner().invoke(cli.app, ["run", "--non-interactive", "--profile", "x", "--regions", "us-east-1"])
+    assert res.exit_code == 2
+    assert "--selection" in res.output and "--client-name" in res.output

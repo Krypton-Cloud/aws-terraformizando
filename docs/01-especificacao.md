@@ -37,6 +37,7 @@ Trazer ambientes AWS já existentes para a gestão do Terraform. A ferramenta l�
 - **Proibido** usar serviços que exigem habilitação ou cobram: AWS Config, Resource Explorer, Cloud Control API (ver pendência D-09), Cost Explorer, CloudWatch `GetMetricData`, etc. Ver lista de bloqueio em [02 - Arquitetura](02-arquitetura.md#chamadas-bloqueadas).
 - **Nunca** ler valores de segredos (`secretsmanager:GetSecretValue`, `ssm:GetParameter` com descriptografia, `kms:Decrypt`).
 - **Verificação cruzada** com a Resource Groups Tagging API (`GetResources`, gratuita e sem habilitação): ARNs que aparecem lá e não foram encontrados pela varredura entram como ❓ não classificado (A-17).
+- **Catálogos públicos da AWS** (modelos do Bedrock, controles do Security Hub, localizações do Route 53...) não são recursos da conta: ficam fora do inventário e aparecem contados em "operações ignoradas" (A-19).
 - Recursos criados pela própria AWS (VPC default, service-linked roles, chaves KMS gerenciadas pela AWS, etc.) **entram na lista** e são convertidos sempre que o Terraform permitir (ver RF-07).
 
 ### RF-04 Relatório de cobertura (terminal + arquivo)
